@@ -31,146 +31,20 @@
     <vendor email="bas.gren@gmail.com">Basil Gren</vendor>
 
 
+    <!-- Only the most important changes of the current version, all of them are in CHANGES.md. -->
     <change-notes><![CDATA[
-
-        <p><b>1.0.0</b><br/>
+        <p><b>1.0.0</b></p>
         <ul>
-            <li>Add support for IDE version 2026.3 and later</li>
-            <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
-                It replaces 'Railways for IDEA', which should be uninstalled</li>
-            <li>Show routes as a tree grouped by parts of their paths</li>
-            <li>Rework layout of the Routes panel: columns depend on its width, details of the selected
-                route are compact and can be hidden</li>
-            <li>Add filter by request method and history of searches</li>
-            <li>Sort the list of routes alphabetically, choose columns to be shown</li>
-            <li>Replace 'Hide Mounted Routes' button with 'Engine Routes' option in 'View Options'</li>
-            <li>Keep the list of routes while they are being refreshed, show an error if routes cannot
-                be retrieved</li>
-            <li>Move settings to 'Settings | Languages &amp; Frameworks | Railways'</li>
-            <li>New icons of the Routes panel and request methods</li>
-            <li>Fix Routes panel not being shown when Rails is detected after the project is
-                opened, or when several projects are opened</li>
-            <li>Fix automatic update of routes being cancelled if they are changed during the update</li>
-            <li>Fix routes missing from the list: with capital letters in the name, and with
-                neither a name nor a request method</li>
-            <li>Fix actions not being found if a controller includes several modules</li>
-            <li>Fix controllers of another application being opened if there are several ones in a project</li>
-            <li>Fix inherited actions not being found if a parent class is written without its namespace</li>
-            <li>Fix "Go to route action" popup being empty until the Routes panel is opened</li>
-            <li>Fix Environment setting being ignored in recent Rails versions</li>
-            <li>Fix visibility of engine routes not being restored after IDE restart</li>
-            <li>Fix copy actions being enabled outside of the Routes panel</li>
-            <li>Fix closed projects being kept in memory</li>
-            <li>Fix missing toolbar icons</li>
-        </ul></p>
-
-        <p><b>0.8.17</b><br/>
-        <ul>
-            <li>Fix crash on loading routes in Rails 6 application</li>
-            <li>Make search field wider</li>
-            <li>Enhance parsing of with redirect</li>
-            <li>Rework usages of deprecated API</li>
-        </ul></p>
-
-        <p><b>0.8.16</b><br/>
-        <ul>
-            <li>Fix exception in IDE version 2019.3</li>
-        </ul></p>
-
-        <p><b>0.8.15</b><br/>
-        <ul>
-            <li>Add support of IDE version 2019.2</li>
-        </ul></p>
-
-        <p><b>0.8.14</b><br/>
-        <ul>
-            <li>Add support of IDE version 2019.1</li>
-        </ul></p>
-
-        <p><b>0.8.13</b><br/>
-        <ul>
-            <li>Enhance route parsing: allow route path starting with '('</li>
-        </ul></p>
-
-        <p><b>0.8.12</b><br/>
-        <ul>
-            <li>Add support of IDE version 2018.3.1 (version 2018.3 is not supported
-                due to issue in RubyMine)</li>
-            <li>Update rake routes parser to avoid capturing warnings in output</li>
-        </ul></p>
-
-        <p><b>0.8.11</b><br/>
-        <ul>
-            <li>Add support of IDE version 2018.2</li>
-        </ul></p>
-
-        <p><b>0.8.10</b><br/>
-        <ul>
-            <li>Add support of IDE version 2018.1</li>
-        </ul></p>
-
-        <p><b>0.8.9</b><br/>
-        <ul>
-            <li>Add ability to filter routes using wildcard (*)</li>
-        </ul></p>
-
-        <p><b>0.8.8</b><br/>
-        <ul>
-            <li>Add support of IDE version 2017.3 (@hurricup)</li>
-        </ul></p>
-
-        <p><b>0.8.7</b><br/>
-        <ul>
-            <li>Fix plugin crash in RubyMine 2017.1</li>
-        </ul></p>
-
-        <p><b>0.8.6</b><br/>
-        <ul>
-            <li>Add plugin compatibility with RubyMine 2016.2 and (liekly)
-                with following releases of Ruby plugin for IDEA</li>
-        </ul></p>
-
-        <p><b>0.8.5</b><br/>
-        <ul>
-            <li>Fix compatibility with previous version of IDEA and RubyMine</li>
-        </ul></p>
-
-        <p><b>0.8.4</b><br/>
-        <ul>
-            <li>Add ability to copy route path with http method</li>
-            <li>Add ability to copy data from multiple selected rows</li>
-            <li>Make right-click behavior more intuitive for the routes table</li>
-        </ul></p>
-
-        <p><b>0.8.3</b><br/>
-        <ul>
-            <li>Optimize performance of route action availability check.</li>
-            <li>Add option to disable live check of route action implementation.</li>
-            <li>Fix NPE when non-rails project is opened.</li>
-        </ul></p>
-
-        <p><b>0.8.2</b><br/>
-        <ul>
-            <li>New feature - autorefresh route list when routes.rb is changed
-                (enable it in the plugin settings)</li>
-            <li>Add toggle button to hide routes from mounted engines.</li>
-            <li>Minor UI fixes.</li>
-        </ul></p>
-
-        <p><b>0.8.1</b><br/>
-        <ul>
-            <li>Highlight route action in list depending on its availability.</li>
-            <li>Add setting to specify Rails environment for which routes are collected.</li>
-            <li>Parse redirect routes.</li>
-            <li>Fix parsing - routes with unknown action format weren't added to list.</li>
-        </ul></p>
-
-        <p>
-        Full list of changes can be found
-        <a href="https://github.com/basgren/railways/blob/develop/CHANGES.md">here</a>.
-        </p>
-    ]]>
-    </change-notes>
+            <li>Routes can be shown as a tree</li>
+            <li>The Routes panel is redesigned, with new icons of request methods</li>
+            <li>Filter by request method, ex. <code>POST /books</code>, and history of searches</li>
+            <li>Settings are moved to <b>Settings | Languages &amp; Frameworks | Railways</b></li>
+            <li>A single plugin for RubyMine and IntelliJ IDEA 2026.3 and later.
+                Uninstall "Railways for IDEA" if you have it</li>
+            <li>Many fixes in loading of routes and navigation to actions</li>
+        </ul>
+        <p><a href="https://github.com/basgren/railways/blob/develop/CHANGES.md">All changes</a></p>
+    ]]></change-notes>
 
 
     <!-- since-build is set by Gradle, see gradle.properties -->
