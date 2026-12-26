@@ -9,7 +9,7 @@ path, action or name and jump to the code that handles it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-and-tree-dark.png">
-  <img src="docs/images/list-and-tree-light.png" alt="Routes panel: the list of routes and the tree of the same routes">
+  <img src="docs/images/list-and-tree-light.png" width="828" alt="Routes panel: the list of routes and the tree of the same routes">
 </picture>
 
 ## Features
@@ -40,7 +40,7 @@ route move to the side when the panel is at the bottom.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/wide-dark.png">
-  <img src="docs/images/wide-light.png" alt="Routes panel at the bottom of the window">
+  <img src="docs/images/wide-light.png" width="828" alt="Routes panel at the bottom of the window">
 </picture>
 
 ### Request methods
