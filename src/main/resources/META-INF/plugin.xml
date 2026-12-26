@@ -33,7 +33,7 @@
 
     <change-notes><![CDATA[
 
-        <p><b>0.9.0</b><br/>
+        <p><b>1.0.0</b><br/>
         <ul>
             <li>Add support for IDE version 2026.3 and later</li>
             <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
