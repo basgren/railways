@@ -15,6 +15,9 @@ Railways - Change Notes
 * Fix "Hide Mounted Routes" option and selected module not being restored after IDE restart
 * Fix closed projects being kept in memory
 * Fix copy actions being enabled outside of the Routes panel
+* Fix automatic update of routes being cancelled if routes are changed during the update
+* Show an error instead of an empty list if routes cannot be retrieved
+* Fix outdated routes being shown after a project is opened
 * Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
 * Replace deprecated and removed IDE and Ruby plugin API

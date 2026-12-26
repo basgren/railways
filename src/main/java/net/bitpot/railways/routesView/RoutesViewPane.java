@@ -9,7 +9,6 @@ import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.psi.*;
 import com.intellij.ui.content.Content;
 import com.intellij.util.Alarm;
-import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
@@ -70,7 +69,7 @@ public class RoutesViewPane implements Disposable {
 
 
     public void updateRoutes() {
-        RailwaysUtils.invokeAction("railways.UpdateRoutesList", myModule.getProject());
+        myRoutesManager.requestRouteListUpdate();
         isInvalidated = false;
     }
 

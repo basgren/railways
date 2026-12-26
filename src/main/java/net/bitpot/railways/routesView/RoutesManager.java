@@ -1,5 +1,6 @@
 package net.bitpot.railways.routesView;
 
+import com.intellij.execution.ExecutionException;
 import com.intellij.execution.process.ProcessOutput;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.PersistentStateComponent;
@@ -17,10 +18,12 @@ import net.bitpot.railways.parser.RailsRoutesParser;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.TestOnly;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import java.io.File;
 import java.util.LinkedList;
+import java.util.stream.Stream;
 
 /**
  * Class is responsible for receiving and storing the list of routes for
@@ -60,10 +63,17 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
 
     private final LinkedList<RoutesManagerListener> listeners = new LinkedList<>();
 
-    // This field is set only when route update task is being executed.
-    private ProgressIndicator routesUpdateIndicator = null;
+    private RoutesLoader routesLoader = RailwaysUtils::queryRakeRoutes;
 
-    private ProcessOutput output;
+    // Is set from the moment when an update is requested till the end of the update task.
+    private boolean updating = false;
+
+    // Routes were changed during the update, so they should be updated once again.
+    private boolean updateRequested = false;
+
+    // This field is set only when route update task is being executed.
+    private volatile ProgressIndicator routesUpdateIndicator = null;
+    private volatile boolean cancelRequested = false;
 
     private final RailsRoutesParser parser;
     private RouteList routeList = new RouteList();
@@ -173,10 +183,15 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
      */
     public void initRouteList() {
         String cachedOutput = getCachedOutput();
-        if (cachedOutput != null) {
-            parseRakeRoutesOutput(cachedOutput, null);
-        } else
+        RouteList cachedRoutes = cachedOutput == null ? null : parser.parse(cachedOutput, null);
+
+        // Previous versions of the plugin could cache an error message instead of routes.
+        if (cachedRoutes == null || cachedRoutes.isEmpty())
             updateRouteList();
+        else {
+            routeList = cachedRoutes;
+            setState(UPDATED);
+        }
     }
 
 
@@ -186,7 +201,7 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
      * @return True if routes are being updated.
      */
     public boolean isUpdating() {
-        return routesUpdateIndicator != null;
+        return updating;
     }
 
 
@@ -197,7 +212,24 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
         if (!isUpdating())
             return;
 
-        routesUpdateIndicator.cancel();
+        updateRequested = false;
+
+        // The task checks this flag when it's started.
+        cancelRequested = true;
+
+        ProgressIndicator indicator = routesUpdateIndicator;
+        if (indicator != null)
+            indicator.cancel();
+    }
+
+
+    /**
+     * Updates route list after the routes are changed. If the list is already being updated, it
+     * will be updated once again after that, as the current update can miss the changes.
+     */
+    public void requestRouteListUpdate() {
+        if (!updateRouteList())
+            updateRequested = true;
     }
 
 
@@ -211,15 +243,23 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
         if (isUpdating())
             return false;
 
+        updating = true;
+        cancelRequested = false;
         setState(UPDATING);
 
         // Save all documents to make sure that requestMethods will be collected using actual files.
         ApplicationManager.getApplication().invokeLater(() -> {
             FileDocumentManager.getInstance().saveAllDocuments();
-            (new UpdateRoutesTask()).queue();
-        });
+            (new UpdateRoutesTask(getRoutesFilesMTime())).queue();
+        }, module.getDisposed());
 
         return true;
+    }
+
+
+    @TestOnly
+    void setRoutesLoader(@NotNull RoutesLoader loader) {
+        routesLoader = loader;
     }
 
 
@@ -262,8 +302,16 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
      */
     private class UpdateRoutesTask extends Task.Backgroundable {
 
-        public UpdateRoutesTask() {
+        // Modification time of the routes files before the update.
+        private final long routesMTime;
+
+        private ProcessOutput output;
+        private String errorMessage;
+
+
+        public UpdateRoutesTask(long routesMTime) {
             super(module.getProject(), "Retrieving application routes...", true);
+            this.routesMTime = routesMTime;
 
             setCancelText("Cancel Task");
         }
@@ -278,13 +326,17 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
 
             // Save indicator to be able to cancel task execution.
             routesUpdateIndicator = indicator;
+            if (cancelRequested)
+                indicator.cancel();
 
-            output = RailwaysUtils.queryRakeRoutes(getModule(),
-                    myModuleSettings.routesTaskName,
-                    myModuleSettings.environment);
+            indicator.checkCanceled();
 
-            if (output == null)
-                setState(UPDATED);
+            try {
+                output = routesLoader.load(getModule(), myModuleSettings.routesTaskName,
+                        myModuleSettings.environment);
+            } catch (ExecutionException e) {
+                errorMessage = e.getMessage();
+            }
 
             indicator.setFraction(1.0);
         }
@@ -292,22 +344,55 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
 
         @Override
         public void onSuccess() {
-            routesUpdateIndicator = null;
+            finishUpdate();
 
-            if ((output == null) || (!myProject.isOpen()) || myProject.isDisposed())
+            if (!myProject.isOpen() || myProject.isDisposed())
                 return;
 
-            parseRakeRoutesOutput(output.getStdout(), output.getStderr());
+            if (output != null)
+                parseRakeRoutesOutput(output, routesMTime);
+            else
+                showError(errorMessage);
         }
 
 
         @Override
         public void onCancel() {
-            routesUpdateIndicator = null;
+            finishUpdate();
+            updateRequested = false;
 
             setState(UPDATED);
+        }
 
-            super.onCancel();
+
+        @Override
+        public void onThrowable(@NotNull Throwable error) {
+            finishUpdate();
+            showError(error.toString());
+
+            super.onThrowable(error);
+        }
+
+
+        @Override
+        public void onFinished() {
+            if (!updateRequested || module.isDisposed())
+                return;
+
+            updateRequested = false;
+            updateRouteList();
+        }
+
+
+        private void finishUpdate() {
+            routesUpdateIndicator = null;
+            updating = false;
+        }
+
+
+        private void showError(@Nullable String message) {
+            parser.setError(message == null ? "Unknown error" : message);
+            setState(ERROR);
         }
     }
 
@@ -315,11 +400,11 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
     /**
      * Parses 'rake routes' output and notifies all listeners that route list was updated.
      *
-     * @param stdOut Rake routes result.
-     * @param stdErr Rake routes stderr output. Can be null.
+     * @param output Output of the task.
+     * @param routesMTime Modification time of the routes files when the task was started.
      */
-    private void parseRakeRoutesOutput(String stdOut, @Nullable String stdErr) {
-        routeList = parser.parse(stdOut, stdErr);
+    private void parseRakeRoutesOutput(@NotNull ProcessOutput output, long routesMTime) {
+        routeList = parser.parse(output.getStdout(), output.getStderr(), output.getExitCode());
 
         // After routes parsing we can have several situations:
         // 1. parser contains routes and isErrorReported = false. Everything is OK.
@@ -327,21 +412,23 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
         // 3. parser contains routes and isErrorReported = true. In the most cases it's warnings (deprecation etc),
         //    so everything is OK.
         // TODO: possibly, we should report about warnings somehow.
-        if (routeList.size() == 0 && parser.isErrorReported()) {
+        if (routeList.isEmpty() && parser.isErrorReported()) {
             setState(ERROR);
         } else {
-            cacheOutput(stdOut);
+            cacheOutput(output.getStdout(), routesMTime);
             setState(UPDATED);
         }
     }
 
 
     /**
-     * Saves passed output string to cache file and sets the same modification time as routes.rb has.
+     * Saves passed output string to cache file and sets the same modification time as routes.rb had
+     * before the update. So if the routes were changed meanwhile, the cache won't be used.
      *
      * @param output String that contains stdout of 'rake routes' command.
+     * @param routesMTime Modification time of the routes files.
      */
-    private void cacheOutput(String output) {
+    private void cacheOutput(String output, long routesMTime) {
         try {
             String fileName = getCacheFileName();
             if (fileName == null)
@@ -351,8 +438,7 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
             File f = new File(fileName);
             FileUtil.writeToFile(f, output.getBytes(), false);
 
-            // Set cache file modification date/time the same as for routes.rb
-            f.setLastModified(getRoutesFilesMTime());
+            f.setLastModified(routesMTime);
         } catch (Exception e) {
             // Do nothing
         }
@@ -372,10 +458,16 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
 
         RailsApp.RoutesFiles<VirtualFile> files = railsApp.getRoutesFiles();
 
-        return files.allFiles()
-                .map((routesFile) -> new File(routesFile.getPresentableUrl()).lastModified())
-                .max((o1, o2) -> (int) (o1 - o2))
-                .orElse((long) 0);
+        return getLastModified(files.allFiles()
+                .map((routesFile) -> new File(routesFile.getPresentableUrl())));
+    }
+
+
+    /**
+     * Returns modification time of the most recently modified file or 0 if there are no files.
+     */
+    static long getLastModified(@NotNull Stream<File> files) {
+        return files.mapToLong(File::lastModified).max().orElse(0);
     }
 
 

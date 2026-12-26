@@ -44,6 +44,7 @@ public class RailsRoutesParser extends AbstractRoutesParser {
     private static final Pattern REQUIREMENTS_PATTERN = Pattern.compile("(\\{.+?}\\s*$)");
     private static final Pattern REDIRECT_PATTERN = Pattern.compile("redirect\\(\\d+(?:,\\s*(.+?))?\\).*");
 
+    private static final String ANSI_ESCAPE_REGEX = "\u001B\\[[0-9;]*m";
     private static final String EXCEPTION_REGEX = "(?s)rake aborted!\\s*(.+?)Tasks:";
 
     // Will capture both {:to => Test::Server} and Test::Server.
@@ -92,6 +93,31 @@ public class RailsRoutesParser extends AbstractRoutesParser {
         parseErrors(stdErr);
 
         return parse(new ByteArrayInputStream(stdOut.getBytes()));
+    }
+
+
+    /**
+     * Parses output of the finished task.
+     *
+     * @param stdOut Output of the task.
+     * @param stdErr Error output of the task.
+     * @param exitCode Exit code of the task.
+     * @return Parsed routes. If there are no routes, check isErrorReported().
+     */
+    public RouteList parse(@NotNull String stdOut, @Nullable String stdErr, int exitCode) {
+        RouteList result = parse(stdOut, stdErr);
+
+        // Recent Rails versions print some errors to stdout.
+        if (result.isEmpty() && exitCode != 0) {
+            String text = stdOut.replaceAll(ANSI_ESCAPE_REGEX, "").trim();
+
+            if (text.startsWith("Unrecognized command"))
+                errorCode = ERROR_RAKE_TASK_NOT_FOUND;
+            else if (!isErrorReported())
+                setError(text.isEmpty() ? "Process finished with exit code " + exitCode : text);
+        }
+
+        return result;
     }
 
 
@@ -375,6 +401,17 @@ public class RailsRoutesParser extends AbstractRoutesParser {
             // Remove unnecessary text if exception was thrown after rake sent several messages to stderr.
             stacktrace = cleanStdErr.replaceAll(EXCEPTION_REGEX, "$1");
         }
+    }
+
+
+    /**
+     * Sets an error which occurred before the output could be parsed.
+     *
+     * @param message Text to be shown as details of the error.
+     */
+    public void setError(@NotNull String message) {
+        errorCode = ERROR_GENERAL;
+        stacktrace = message;
     }
 
 

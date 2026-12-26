@@ -107,6 +107,10 @@ Also check that:
 * the context menu copies the name and the path of a route;
 * the settings dialog opens from the toolbar;
 * `/test-env-only` is shown only when the `test` environment is selected in the settings;
+* a wrong name of the routes task in the settings causes an error with a link to the settings, not an
+  empty list;
+* with automatic update enabled in the settings, changes of `config/routes.rb` appear in the list,
+  even if the file is changed while the list is being updated;
 * the panel is shown in both windows when a second Rails project is opened;
 * the panel appears by itself in a project without the `.idea` directory. Close the project and
   delete `test-apps/rails-8/.idea` to check it.

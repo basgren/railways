@@ -1,5 +1,6 @@
 package net.bitpot.railways.utils;
 
+import com.intellij.execution.ExecutionException;
 import com.intellij.execution.ExecutionModes;
 import com.intellij.execution.process.ProcessOutput;
 import com.intellij.notification.Notification;
@@ -63,49 +64,46 @@ public class RailwaysUtils {
      *
      * @param module Rails module for which rake task should be run.
      * @return Output of 'rake routes'.
+     * @throws ExecutionException If the task cannot be started.
      */
-    @Nullable
-    public static ProcessOutput queryRakeRoutes(Module module,
-                                                String routesTaskName, String railsEnv) {
+    @NotNull
+    public static ProcessOutput queryRakeRoutes(@NotNull Module module, @NotNull String routesTaskName,
+                                                @Nullable String railsEnv) throws ExecutionException {
         // Get root path of Rails application from module.
         RailsApp app = RailsApp.fromModule(module);
         if ((app == null) || (app.getRailsApplicationRoot() == null))
-            return null;
+            throw new ExecutionException("Rails application is not found in '" + module.getName() + "' module");
 
         String moduleContentRoot = app.getRailsApplicationRoot().getPresentableUrl();
 
         ModuleRootManager mManager = ModuleRootManager.getInstance(module);
         Sdk sdk = mManager.getSdk();
         if (sdk == null) {
-            Notifications.Bus.notify(new Notification("Railways",
-                    "Railways error",
-                    "Cannot update route list for '" + module.getName() +
-                    "' module, because its SDK is not set",
-                    NotificationType.ERROR)
-                    , module.getProject());
-            return null;
+            String message = "Cannot update route list for '" + module.getName() +
+                    "' module, because its SDK is not set";
+            Notifications.Bus.notify(new Notification("Railways", "Railways error", message,
+                    NotificationType.ERROR), module.getProject());
+            throw new ExecutionException(message);
         }
 
-        try {
-            // Should be passed as an environment variable: recent Rails versions ignore
-            // "RAILS_ENV=..." argument, as "rails routes" is not a rake task anymore.
-            Map<String, String> envs = new HashMap<>();
-            if (railsEnv != null)
-                envs.put("RAILS_ENV", railsEnv);
+        // Should be passed as an environment variable: recent Rails versions ignore
+        // "RAILS_ENV=..." argument, as "rails routes" is not a rake task anymore.
+        Map<String, String> envs = new HashMap<>();
+        if (railsEnv != null)
+            envs.put("RAILS_ENV", railsEnv);
 
-            // Will work on IntelliJ platform since 2017.3
-            return RubyGemExecutionContext.create(sdk, "rails")
-                    .withModule(module)
-                    .withWorkingDirPath(moduleContentRoot)
-                    .withExecutionMode(new ExecutionModes.SameThreadMode())
-                    .withAdditionalEnvs(envs)
-                    .withArguments(routesTaskName, "--trace")
-                    .executeScript();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        // Will work on IntelliJ platform since 2017.3
+        ProcessOutput output = RubyGemExecutionContext.create(sdk, "rails")
+                .withModule(module)
+                .withWorkingDirPath(moduleContentRoot)
+                .withExecutionMode(new ExecutionModes.SameThreadMode())
+                .withAdditionalEnvs(envs)
+                .withArguments(routesTaskName, "--trace")
+                .executeScript();
+        if (output == null)
+            throw new ExecutionException("Cannot run 'rails " + routesTaskName + "'");
 
-        return null;
+        return output;
     }
 
 
