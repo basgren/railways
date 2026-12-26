@@ -29,6 +29,7 @@ other_concern_action GET      /other-concern-action(.:format)        books#other
         scoped_books GET      /scoped/books(.:format)                my/books#index
          get_or_post GET|POST /get-or-post(.:format)                 books#search
           any_method          /any-method(.:format)                  books#search
+        options_only OPTIONS  /options-only(.:format)                books#search
              archive GET      /archive/:year(.:format)               books#archive {year: /\d{4}/}
                admin GET      /admin(.:format)                       books#index {subdomain: "admin"}
                about GET      (/:locale)/about(.:format)             books#about {locale: /en|ru/}

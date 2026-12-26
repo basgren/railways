@@ -51,8 +51,8 @@ public class RailsRoutesParserTest
     {
         RouteList routes = parser.parse(TestUtils.readTestData("rails_8.1_routes.txt"), null);
 
-        // 45 lines with routes, one of them has two request methods.
-        assertEquals(46, routes.size());
+        // 46 lines with routes, one of them has two request methods.
+        assertEquals(47, routes.size());
 
         assertRoute(routes, "/", "root", "GET", "books#index");
         assertRoute(routes, "/books/:id/preview(.:format)", "preview_book", "GET", "books#preview");
@@ -65,6 +65,10 @@ public class RailsRoutesParserTest
         assertEquals("books#file", findRoute(routes, "/*unmatched(.:format)").getActionTitle());
         assertEquals(RequestMethods.ANY,
                 findRoute(routes, "/any-method(.:format)").getRequestMethod());
+
+        assertRoute(routes, "/options-only(.:format)", "options_only", "OPTIONS", "books#search");
+        assertEquals("OPTIONS /options-only",
+                findRoute(routes, "/options-only(.:format)").getPathWithMethod());
 
         assertEquals(RedirectRoute.class, findRoute(routes, "/old-books(.:format)").getClass());
         assertEquals(RedirectRoute.class, findRoute(routes, "/old-books/:id(.:format)").getClass());

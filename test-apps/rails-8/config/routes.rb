@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   # Request methods
   match "get-or-post", to: "books#search", via: %i[get post]
   match "any-method", to: "books#search", via: :all
+  match "options-only", to: "books#search", via: :options
 
   # Paths, constraints and names
   get "archive/:year", to: "books#archive", as: :archive, constraints: { year: /\d{4}/ }

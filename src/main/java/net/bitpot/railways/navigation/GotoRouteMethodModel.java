@@ -3,7 +3,9 @@ package net.bitpot.railways.navigation;
 import com.intellij.ide.util.gotoByName.FilteringGotoByModel;
 import com.intellij.navigation.NavigationItem;
 import com.intellij.openapi.project.Project;
+import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
+import net.bitpot.railways.models.requestMethods.OtherRequestMethod;
 import net.bitpot.railways.models.requestMethods.RequestMethod;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +21,12 @@ public class GotoRouteMethodModel extends FilteringGotoByModel<RequestMethod> {
     @Nullable
     @Override
     protected RequestMethod filterValueFor(NavigationItem item) {
-        return (item instanceof Route) ? ((Route) item).getRequestMethod() : null;
+        if (!(item instanceof Route route))
+            return null;
+
+        // All rare methods are represented by a single item in the filter.
+        RequestMethod method = route.getRequestMethod();
+        return method instanceof OtherRequestMethod ? RequestMethods.OTHER : method;
     }
 
 

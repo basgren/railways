@@ -9,6 +9,8 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.toolWindow.ToolWindowHeadlessManagerImpl;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.gui.RailwaysSettingsForm;
+import net.bitpot.railways.models.RequestMethods;
+import net.bitpot.railways.models.requestMethods.RequestMethod;
 import net.bitpot.railways.routesView.RoutesView;
 import net.bitpot.railways.routesView.RoutesViewToolWindowFactory;
 import net.bitpot.railways.utils.RailwaysUtils;
@@ -35,7 +37,9 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
         assertTrue(RailwaysIcons.RAKE.getIconWidth() > 1);
         assertTrue(RailwaysIcons.NODE_ROUTE_ACTION.getIconWidth() > 1);
         assertTrue(RailwaysIcons.NODE_INLINE_HANDLER.getIconWidth() > 1);
-        assertTrue(RailwaysIcons.HTTP_METHOD_GET.getIconWidth() > 1);
+
+        for (RequestMethod method : RequestMethods.getAllRequestMethods())
+            assertEquals(method.getName(), 16, method.getIcon().getIconWidth());
     }
 
 

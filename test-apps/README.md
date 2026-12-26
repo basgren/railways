@@ -94,6 +94,7 @@ Open the **Routes** panel and refresh the list.
 | `/my/books`, `/api/books`, `/scoped/books` | Opens the controller from the `My` or `API` module |
 | `/get-or-post` | Shown twice, for GET and for POST |
 | `/any-method` | Shown once, for any method |
+| `/options-only` | The icon has three dots, the tooltip shows `OPTIONS` |
 | `/signIn`, `/*unmatched` | Present in the list |
 | `/old-books`, `/block-redirect` | Shown as redirects |
 | `/blog`, `/rack` | Shown as mounted applications |
@@ -102,6 +103,7 @@ Open the **Routes** panel and refresh the list.
 
 Also check that:
 
+* every request method has its own icon in light and dark themes, and the tooltip shows its name;
 * the filter works by path, action and name;
 * **Ctrl+Shift+G** (**Cmd+Shift+G** on macOS) opens a popup with routes;
 * the context menu copies the name and the path of a route;

@@ -3,8 +3,10 @@ package net.bitpot.railways.gui;
 import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.util.ui.UIUtil;
 import net.bitpot.railways.models.RailsActionInfo;
+import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteTableModel;
+import net.bitpot.railways.models.requestMethods.RequestMethod;
 import net.bitpot.railways.models.RoutesFilter;
 import net.bitpot.railways.models.routes.SimpleRoute;
 import net.bitpot.railways.parser.route.*;
@@ -99,7 +101,8 @@ public class RouteCellRenderer extends FilterHighlightRenderer {
         for(TextChunk chunk: chunks)
             append(chunk.getText(), chunk.getTextAttrs());
 
-        setToolTipText(null);
-        setIcon(route.getRequestMethod().getIcon());
+        RequestMethod method = route.getRequestMethod();
+        setIcon(method.getIcon());
+        setToolTipText((method == RequestMethods.ANY ? "Any method" : method.getName()) + " " + route.getPath());
     }
 }

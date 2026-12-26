@@ -16,11 +16,13 @@ public class RailwaysIcons {
         return IconLoader.getIcon(PLUGIN_ICONS_PATH + name, RailwaysIcons.class);
     }
 
-    public static final Icon HTTP_METHOD_ANY = pluginIcon("method_any.png");
-    public static final Icon HTTP_METHOD_GET = pluginIcon("method_get.png");
-    public static final Icon HTTP_METHOD_POST = pluginIcon("method_post.png");
-    public static final Icon HTTP_METHOD_PUT = pluginIcon("method_put.png");
-    public static final Icon HTTP_METHOD_DELETE = pluginIcon("method_delete.png");
+    public static final Icon HTTP_METHOD_ANY = pluginIcon("method_any.svg");
+    public static final Icon HTTP_METHOD_GET = pluginIcon("method_get.svg");
+    public static final Icon HTTP_METHOD_POST = pluginIcon("method_post.svg");
+    public static final Icon HTTP_METHOD_PUT = pluginIcon("method_put.svg");
+    public static final Icon HTTP_METHOD_PATCH = pluginIcon("method_patch.svg");
+    public static final Icon HTTP_METHOD_DELETE = pluginIcon("method_delete.svg");
+    public static final Icon HTTP_METHOD_OTHER = pluginIcon("method_other.svg");
     public static final Icon RAKE = RubyIcons.Rake.Rake_runConfiguration;
 
     // Icons for table items

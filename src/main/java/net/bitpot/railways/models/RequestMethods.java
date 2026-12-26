@@ -16,6 +16,9 @@ public class RequestMethods {
     public static final RequestMethod DELETE = new DeleteRequestMethod();
     public static final RequestMethod ANY = new AnyRequestMethod();
 
+    // Represents all rare methods in the list of methods.
+    public static final RequestMethod OTHER = new OtherRequestMethod("Other");
+
 
     private static final List<RequestMethod> requestMethods = createRequestMethods();
 
@@ -28,16 +31,16 @@ public class RequestMethods {
         methods.add(PATCH);
         methods.add(DELETE);
         methods.add(ANY);
+        methods.add(OTHER);
 
         return methods;
     }
 
 
     /**
-     * Finds request method by name. If no request method is found, AnyRequestMethod is
-     * returned.
+     * Finds request method by name.
      *
-     * @param name Name of request method.
+     * @param name Name of request method. Empty name means that a route accepts any method.
      * @return RequestMethod object.
      */
     @NotNull
@@ -46,7 +49,7 @@ public class RequestMethods {
             if (method.getName().equals(name))
                 return method;
 
-        return ANY;
+        return name.isEmpty() ? ANY : new OtherRequestMethod(name);
     }
 
 
