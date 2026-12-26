@@ -84,6 +84,8 @@ This will launch a sandboxed RubyMine instance with the plugin installed.
 ./gradlew test
 ```
 
+To check the plugin by hand, use the Rails application from [test-apps](test-apps/README.md).
+
 ### Verifying compatibility
 
 ```bash

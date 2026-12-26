@@ -5,8 +5,10 @@ import net.bitpot.railways.models.RailsEngine;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteList;
+import net.bitpot.railways.models.routes.EngineRoute;
 import net.bitpot.railways.models.routes.RedirectRoute;
 import net.bitpot.railways.models.routes.SimpleRoute;
+import net.bitpot.railways.utils.RailwaysPsiUtils;
 import net.bitpot.railways.utils.TestUtils;
 import org.junit.Before;
 import org.junit.Test;
@@ -37,6 +39,63 @@ public class RailsRoutesParserTest
 
         assertNotNull(routes);
         assertEquals(routes.size(), 6);
+    }
+
+
+    /**
+     * The sample is the output of test-apps/rails-8, see test-apps/README.md.
+     */
+    @Test
+    public void testParseRails81Routes() throws IOException
+    {
+        RouteList routes = parser.parse(TestUtils.readTestData("rails_8.1_routes.txt"), null);
+
+        // 42 lines with routes, one of them has two request methods.
+        assertEquals(43, routes.size());
+
+        assertRoute(routes, "/", "root", "GET", "books#index");
+        assertRoute(routes, "/books/:id/preview(.:format)", "preview_book", "GET", "books#preview");
+        assertRoute(routes, "/up(.:format)", "rails_health_check", "GET", "rails/health#show");
+        assertRoute(routes, "/api/books(.:format)", "api_books", "GET", "api/books#index");
+        assertRoute(routes, "/archive/:year(.:format)", "archive", "GET", "books#archive");
+        assertRoute(routes, "(/:locale)/about(.:format)", "about", "GET", "books#about");
+        assertRoute(routes, "/unnamed/:id(.:format)", "", "GET", "books#show");
+        assertEquals(RequestMethods.ANY,
+                findRoute(routes, "/any-method(.:format)").getRequestMethod());
+
+        assertEquals(RedirectRoute.class, findRoute(routes, "/old-books(.:format)").getClass());
+        assertEquals(RedirectRoute.class, findRoute(routes, "/old-books/:id(.:format)").getClass());
+        assertEquals(RedirectRoute.class, findRoute(routes, "/block-redirect(.:format)").getClass());
+        assertEquals(EngineRoute.class, findRoute(routes, "/rack").getClass());
+
+        // Routes of a mounted engine are placed right after the route which mounts it.
+        int engineIndex = routes.indexOf(findRoute(routes, "/blog"));
+        assertEquals("/blog/posts(.:format)", routes.get(engineIndex + 2).getPath());
+        assertEquals("Blog::Engine",
+                routes.get(engineIndex + 2).getParentEngine().getRubyClassName());
+    }
+
+
+    private static Route findRoute(RouteList routes, String path) {
+        for (Route route : routes)
+            if (route.getPath().equals(path))
+                return route;
+
+        throw new AssertionError("Route is not found: " + path);
+    }
+
+
+    private static void assertRoute(RouteList routes, String path, String name, String method,
+                                    String action) {
+        Route route = findRoute(routes, path);
+        assertEquals(SimpleRoute.class, route.getClass());
+        assertEquals(name, route.getRouteName());
+        assertEquals(method, route.getRequestMethod().getName());
+
+        String[] parts = action.split("#");
+        assertEquals(parts[1], route.getActionTitle().replaceAll(".*#", ""));
+        assertEquals(RailwaysPsiUtils.getControllerClassNameByShortName(parts[0]) + "#" + parts[1],
+                route.getQualifiedActionTitle());
     }
 
 
