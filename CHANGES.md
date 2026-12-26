@@ -54,6 +54,15 @@ Fixes:
 * Fix outdated routes being shown after a project is opened
 * Fix copy actions being enabled outside of the Routes panel
 * Fix exception on copying a path of 9 characters without a format, ex. `/settings`
+* Fix "Go to route action" popup being empty until the Routes panel is opened, and an error if the shortcut is
+  pressed again while the popup is opened
+* Fix inherited actions not being found if a parent class or a module is written without its namespace, or with
+  leading `::`
+* Fix navigation to a parent class after an inherited action is overridden in a controller
+* Fix exception while `include ::` is being typed in a controller
+* Fix long text shown for mounted Rack objects, ex. `ActionCable.server`
+* Fix double slash in paths of an engine mounted to `/`
+* Fix automatic update of routes not noticing new files in `config/routes`
 * Fix colors of routes not being updated when the theme is changed
 * Fix closed projects being kept in memory
 * Fix exception on loading built-in icons
