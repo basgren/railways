@@ -25,6 +25,9 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.gem.RubyGemExecutionContext;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Class that contains all API methods for Railways plugin.
  */
@@ -80,14 +83,19 @@ public class RailwaysUtils {
         }
 
         try {
-            railsEnv = (railsEnv == null) ? "" : "RAILS_ENV=" + railsEnv;
+            // Should be passed as an environment variable: recent Rails versions ignore
+            // "RAILS_ENV=..." argument, as "rails routes" is not a rake task anymore.
+            Map<String, String> envs = new HashMap<>();
+            if (railsEnv != null)
+                envs.put("RAILS_ENV", railsEnv);
 
             // Will work on IntelliJ platform since 2017.3
             return RubyGemExecutionContext.create(sdk, "rails")
                     .withModule(module)
                     .withWorkingDirPath(moduleContentRoot)
                     .withExecutionMode(new ExecutionModes.SameThreadMode())
-                    .withArguments(routesTaskName, "--trace", railsEnv)
+                    .withAdditionalEnvs(envs)
+                    .withArguments(routesTaskName, "--trace")
                     .executeScript();
         } catch (Exception e) {
             e.printStackTrace();

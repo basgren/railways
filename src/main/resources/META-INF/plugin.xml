@@ -39,6 +39,7 @@
                 It replaces 'Railways for IDEA', which should be uninstalled</li>
             <li>Fix Routes panel not being shown when Rails is detected after the project is
                 opened, or when several projects are opened</li>
+            <li>Fix Environment setting being ignored in recent Rails versions</li>
             <li>Fix missing toolbar icons</li>
         </ul></p>
 
