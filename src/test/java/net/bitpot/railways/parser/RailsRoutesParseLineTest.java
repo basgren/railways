@@ -179,6 +179,34 @@ public class RailsRoutesParseLineTest
                 "  spots GET    (/:locale)/spots(.:format)         spots#index {:locale=>/en|ja/}",
                     SimpleRoute.class, "spots", RequestMethods.GET,
                     "(/:locale)/spots(.:format)", "spots#index"
+            },
+
+            // [17] Capital letters in route name
+            {
+                "       signIn GET    /signIn(.:format)                 sessions#new",
+                    SimpleRoute.class, "signIn", RequestMethods.GET,
+                    "/signIn(.:format)", "sessions#new"
+            },
+
+            // [18] Capital letters in route name, any request method
+            {
+                "userProfiles        /userProfiles(.:format)           profiles#index",
+                    SimpleRoute.class, "userProfiles", RequestMethods.ANY,
+                    "/userProfiles(.:format)", "profiles#index"
+            },
+
+            // [19] Neither a name nor a request method
+            {
+                "                    /*unmatched(.:format)             errors#show",
+                    SimpleRoute.class, "", RequestMethods.ANY,
+                    "/*unmatched(.:format)", "errors#show"
+            },
+
+            // [20] The same for Rack application
+            {
+                "                    /cable                            ActionCable::Server",
+                    EngineRoute.class, "", RequestMethods.ANY,
+                    "/cable", "ActionCable::Server"
             }
         });
     }

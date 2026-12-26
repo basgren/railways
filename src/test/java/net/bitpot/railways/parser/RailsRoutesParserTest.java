@@ -51,8 +51,8 @@ public class RailsRoutesParserTest
     {
         RouteList routes = parser.parse(TestUtils.readTestData("rails_8.1_routes.txt"), null);
 
-        // 42 lines with routes, one of them has two request methods.
-        assertEquals(43, routes.size());
+        // 44 lines with routes, one of them has two request methods.
+        assertEquals(45, routes.size());
 
         assertRoute(routes, "/", "root", "GET", "books#index");
         assertRoute(routes, "/books/:id/preview(.:format)", "preview_book", "GET", "books#preview");
@@ -61,6 +61,8 @@ public class RailsRoutesParserTest
         assertRoute(routes, "/archive/:year(.:format)", "archive", "GET", "books#archive");
         assertRoute(routes, "(/:locale)/about(.:format)", "about", "GET", "books#about");
         assertRoute(routes, "/unnamed/:id(.:format)", "", "GET", "books#show");
+        assertRoute(routes, "/signIn(.:format)", "signIn", "GET", "books#about");
+        assertEquals("books#file", findRoute(routes, "/*unmatched(.:format)").getActionTitle());
         assertEquals(RequestMethods.ANY,
                 findRoute(routes, "/any-method(.:format)").getRequestMethod());
 
@@ -298,6 +300,18 @@ public class RailsRoutesParserTest
 
         List<Route> routes = parser.parseLine(line);
         assertTrue("Line should not be treated as valid route line", routes.isEmpty());
+    }
+
+    @Test
+    public void testParsingInvalidLinesWithPaths() {
+        String[] lines = {
+                "/home/user/app/config/routes.rb:3: warning: already initialized constant API",
+                "Loading /home/user/app/config/settings.rb with defaults",
+                "Deprecated (since 8.1) use another option"
+        };
+
+        for (String line : lines)
+            assertTrue(line, parser.parseLine(line).isEmpty());
     }
 
     @Test

@@ -33,12 +33,14 @@ rails_health_check GET      /up(.:format)                          rails/health#
              about GET      (/:locale)/about(.:format)             books#about {locale: /en|ru/}
              files GET      /files/*path(.:format)                 books#file
                    GET      /unnamed/:id(.:format)                 books#show
+            signIn GET      /signIn(.:format)                      books#about
          old_books GET      /old-books(.:format)                   redirect(301, /books)
                    GET      /old-books/:id(.:format)               redirect(302, /books/%{id})
     block_redirect GET      /block-redirect(.:format)              redirect(301)
               blog          /blog                                  Blog::Engine
           rack_app          /rack                                  RackApp
             lambda GET      /lambda(.:format)                      Inline handler (Proc/Lambda)
+                            /*unmatched(.:format)                  books#file
 
 Routes for Blog::Engine:
 Prefix Verb URI Pattern          Controller#Action

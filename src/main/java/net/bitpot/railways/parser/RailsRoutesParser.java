@@ -29,7 +29,16 @@ public class RailsRoutesParser extends AbstractRoutesParser {
     public static final int ERROR_RAKE_TASK_NOT_FOUND = -2;
 
 
-    private static final Pattern ROUTE_LINE_PATTERN = Pattern.compile("^([a-z0-9_]+)?\\s*([A-Z|]+)?\\s+([/(]\\S*?)\\s+(.+?)$");
+    // A route line contains [name], [verb], path and conditions (action, controller). Rails prints
+    // them in columns, so if there is no verb, a name is followed by several spaces, and if there
+    // is no name as well, a line starts with spaces. This allows to skip other output with paths,
+    // ex. warnings.
+    private static final Pattern ROUTE_LINE_PATTERN = Pattern.compile(
+            "^(?:\\s*(?:(\\w+)\\s+)?([A-Z|]+)\\s+" +    // [name] verb
+                    "|\\s*(\\w+)\\s{2,}" +              // name
+                    "|\\s+)" +                          // neither name nor verb
+                    "((?:/|\\([/.:*])\\S*?)\\s+" +      // path, can start with an optional part
+                    "(.+?)\\s*$");                      // conditions
     private static final Pattern ACTION_PATTERN = Pattern.compile(":action\\s*=>\\s*['\"](.+?)['\"]");
     private static final Pattern CONTROLLER_PATTERN = Pattern.compile(":controller\\s*=>\\s*['\"](.+?)['\"]");
     private static final Pattern REQUIREMENTS_PATTERN = Pattern.compile("(\\{.+?}\\s*$)");
@@ -222,16 +231,15 @@ public class RailsRoutesParser extends AbstractRoutesParser {
         if (line.contains("bin/bundle exec"))
             return result;
 
-        // 1. Break line into 3 groups - [name]+[verb], path, conditions(action, controller)
-        Matcher groups = ROUTE_LINE_PATTERN.matcher(line.trim());
+        Matcher groups = ROUTE_LINE_PATTERN.matcher(line);
 
         if (!groups.matches())
             return result;
 
         String routeController = "", routeAction = "";
-        String routeName = getGroup(groups, 1);
-        String routePath = getGroup(groups, 3);
-        String conditions = getGroup(groups, 4);
+        String routeName = getGroup(groups, 1) + getGroup(groups, 3); // Only one of them is present
+        String routePath = getGroup(groups, 4);
+        String conditions = getGroup(groups, 5);
         String[] actionInfo = conditions.split("#", 2);
         String engineClass = "";
         String redirectPath = null; // null - when it's not redirect

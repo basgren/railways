@@ -93,6 +93,7 @@ Open the **Routes** panel and refresh the list.
 | `/my/books`, `/api/books`, `/scoped/books` | Opens the controller from the `My` or `API` module |
 | `/get-or-post` | Shown twice, for GET and for POST |
 | `/any-method` | Shown once, for any method |
+| `/signIn`, `/*unmatched` | Present in the list |
 | `/old-books`, `/block-redirect` | Shown as redirects |
 | `/blog`, `/rack` | Shown as mounted applications |
 | `/lambda` | Shown as `Inline handler (Proc/Lambda)`, cannot be opened |

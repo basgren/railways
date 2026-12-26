@@ -34,6 +34,7 @@ Rails.application.routes.draw do
   get "(:locale)/about", to: "books#about", as: :about, locale: /en|ru/
   get "files/*path", to: "books#file", as: :files
   get "unnamed/:id", to: "books#show"
+  get "signIn", to: "books#about" # Capital letters in the name
 
   # Shown only if "test" environment is selected in the plugin settings
   get "test-env-only", to: "books#index" if Rails.env.test?
@@ -47,4 +48,7 @@ Rails.application.routes.draw do
   mount Blog::Engine => "/blog"
   mount RackApp => "/rack"
   get "lambda", to: ->(env) { [200, {}, ["OK"]] }
+
+  # Neither a name nor a request method. It should be the last one, as it matches any path
+  match "*unmatched", to: "books#file", via: :all
 end
