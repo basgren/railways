@@ -1,0 +1,13 @@
+{
+  "net": {
+    "bitpot": {
+      "railways": {
+        "icons": {
+          "expui": {
+            "railwaysToolWindow.svg": "net/bitpot/railways/icons/railwaysToolWindow.svg"
+          }
+        }
+      }
+    }
+  }
+}

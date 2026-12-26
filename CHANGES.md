@@ -21,6 +21,7 @@ Railways - Change Notes
 * Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
 * Make the table of routes less dense
+* New icons of the Routes panel and "Hide Mounted Routes" button
 * New icons of request methods. PUT and PATCH are now different, HEAD, OPTIONS and other rare
   methods are not shown as any method anymore
 * Replace deprecated and removed IDE and Ruby plugin API

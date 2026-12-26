@@ -163,8 +163,11 @@
 
 
     <extensions defaultExtensionNs="com.intellij">
+        <!-- Icons for the New UI -->
+        <iconMapper mappingFile="RailwaysIconMappings.json"/>
+
         <toolWindow id="Routes"
-                    icon="/net/bitpot/railways/icons/railways_toolwindow.png"
+                    icon="/net/bitpot/railways/icons/railwaysToolWindow.svg"
                     anchor="right"
                     factoryClass="net.bitpot.railways.routesView.RoutesViewToolWindowFactory"/>
 
@@ -212,7 +215,7 @@
                 class="net.bitpot.railways.actions.HideMountedRoutesAction"
                 text="Hide Mounted Routes"
                 description="Hide routes of mounted engines."
-                icon="/net/bitpot/railways/icons/hideMountedRoutes.png">
+                icon="net.bitpot.railways.gui.RailwaysIcons.HIDE_MOUNTED_ROUTES">
         </action>
 
         <action id="railways.copyRouteName"

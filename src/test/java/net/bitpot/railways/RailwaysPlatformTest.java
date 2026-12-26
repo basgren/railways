@@ -16,6 +16,9 @@ import net.bitpot.railways.routesView.RoutesViewToolWindowFactory;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.plugins.ruby.rails.facet.RailsFacetUtil;
 
+import javax.swing.*;
+import java.nio.charset.StandardCharsets;
+
 /**
  * Checks parts of the plugin that depend on the running IDE and the Ruby plugin. API that still
  * exists but doesn't work anymore cannot be detected by the compiler or Plugin Verifier.
@@ -40,6 +43,30 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
 
         for (RequestMethod method : RequestMethods.getAllRequestMethods())
             assertEquals(method.getName(), 16, method.getIcon().getIconWidth());
+    }
+
+
+    public void testActionIconsFromPluginXmlAreLoaded() {
+        for (String id : new String[]{"railways.UpdateRoutesList", "railways.settingsAction",
+                "railways.hideMountedRoutes"}) {
+            Icon icon = ActionManager.getInstance().getAction(id).getTemplatePresentation().getIcon();
+            assertNotNull(id, icon);
+            assertEquals(id, 16, icon.getIconWidth());
+        }
+    }
+
+
+    public void testIconsForNewUI() throws Exception {
+        // Every new icon should be mapped to an existing icon with the same name in all variants.
+        String mappings = new String(getClass().getResourceAsStream("/RailwaysIconMappings.json")
+                .readAllBytes(), StandardCharsets.UTF_8);
+        assertTrue(mappings.contains("net/bitpot/railways/icons/railwaysToolWindow.svg"));
+
+        String root = "/net/bitpot/railways/icons/";
+        for (String name : new String[]{"railwaysToolWindow", "railwaysToolWindow_dark",
+                "expui/railwaysToolWindow", "expui/railwaysToolWindow_dark",
+                "expui/railwaysToolWindow@20x20", "expui/railwaysToolWindow@20x20_dark"})
+            assertNotNull(name, getClass().getResource(root + name + ".svg"));
     }
 
 

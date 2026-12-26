@@ -2,6 +2,7 @@ package net.bitpot.railways.gui;
 
 import com.intellij.icons.AllIcons;
 import com.intellij.openapi.util.IconLoader;
+import com.intellij.ui.LayeredIcon;
 import icons.RubyIcons;
 
 import javax.swing.*;
@@ -37,4 +38,8 @@ public class RailwaysIcons {
     
     public static final Icon UPDATE = AllIcons.Actions.Refresh;
     public static final Icon SUSPEND = AllIcons.Actions.Suspend;
+
+    // The same icon as mounted engines have in the list of routes, but crossed out. Is referenced in plugin.xml
+    @SuppressWarnings("unused")
+    public static final Icon HIDE_MOUNTED_ROUTES = new LayeredIcon(NODE_MOUNTED_ENGINE, pluginIcon("disabledSlash.svg"));
 }
