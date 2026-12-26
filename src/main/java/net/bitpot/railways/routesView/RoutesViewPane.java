@@ -36,7 +36,7 @@ public class RoutesViewPane implements Disposable {
         myRoutesManager = myModule.getService(RoutesManager.class);
         myRoutesManager.initRouteList();
 
-        PsiTreeChangeListener routesChangeListener = new MyPsiTreeChangeListener(railsApp.getRoutesFiles(), toolWindow);
+        PsiTreeChangeListener routesChangeListener = new MyPsiTreeChangeListener(toolWindow);
 
         PsiManager.getInstance(myModule.getProject())
                 .addPsiTreeChangeListener(routesChangeListener, this);
@@ -85,11 +85,9 @@ public class RoutesViewPane implements Disposable {
 
     private class MyPsiTreeChangeListener extends PsiTreeChangeAdapter {
         private final Alarm alarm = new Alarm(RoutesViewPane.this);
-        private final RailsApp.RoutesFiles<VirtualFile> routesFiles;
         private final ToolWindow myToolWindow;
 
-        MyPsiTreeChangeListener(RailsApp.RoutesFiles<VirtualFile> routesFiles, ToolWindow toolWindow) {
-            this.routesFiles = routesFiles;
+        MyPsiTreeChangeListener(ToolWindow toolWindow) {
             myToolWindow = toolWindow;
         }
 
@@ -105,10 +103,11 @@ public class RoutesViewPane implements Disposable {
             if (f == null)
                 return;
 
+            // Files can be added while the project is opened, so they are not remembered here.
             VirtualFile changedFile = f.getVirtualFile();
-
-            boolean anyRouteFileChanged = routesFiles.allFiles().anyMatch(changedFile::equals);
-            if (!anyRouteFileChanged)
+            RailsApp railsApp = RailsApp.fromModule(myModule);
+            if (changedFile == null || railsApp == null ||
+                    railsApp.getRoutesFiles().allFiles().noneMatch(changedFile::equals))
                 return;
 
             // Don't perform update if panel or tool window is invisible.

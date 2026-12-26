@@ -35,7 +35,7 @@ public abstract class SeveralModulesTestCase extends HeavyPlatformTestCase {
     }
 
 
-    private Path getRoot(String name) {
+    protected Path getRoot(String name) {
         return getTempDir().createDir().getParent().resolve("apps").resolve(name);
     }
 
@@ -59,9 +59,9 @@ public abstract class SeveralModulesTestCase extends HeavyPlatformTestCase {
     }
 
 
-    private static void write(Path file, String text) throws IOException {
+    protected static VirtualFile write(Path file, String text) throws IOException {
         Files.createDirectories(file.getParent());
         Files.writeString(file, text);
-        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file);
+        return LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file);
     }
 }
