@@ -31,7 +31,7 @@ public class RedirectRoute extends Route {
      */
     @Override
     public String getActionTitle() {
-        return redirectPath.isEmpty() ? "[redirect]" : redirectPath;
+        return redirectPath.isEmpty() ? "[redirect]" : "redirect to " + redirectPath;
     }
 
 
@@ -44,7 +44,7 @@ public class RedirectRoute extends Route {
     public String getQualifiedActionTitle() {
         return redirectPath.isEmpty() ?
                 "[runtime defined redirect]" :
-                "redirect to " + redirectPath;
+                getActionTitle();
     }
 
 

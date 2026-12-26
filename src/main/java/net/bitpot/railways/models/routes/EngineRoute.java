@@ -1,7 +1,6 @@
 package net.bitpot.railways.models.routes;
 
 import com.intellij.openapi.module.Module;
-import com.intellij.openapi.project.Project;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.requestMethods.RequestMethod;
@@ -34,9 +33,14 @@ public class EngineRoute extends Route {
 
 
     @Override
+    public boolean canNavigate() {
+        return true;
+    }
+
+
+    @Override
     public void navigate(boolean requestFocus) {
-        Project project = getModule().getProject();
-        RailwaysPsiUtils.navigateInBackground(project, requestFocus,
-                () -> RailwaysPsiUtils.findClassOrModule(engineClass, project));
+        RailwaysPsiUtils.navigateInBackground(getModule().getProject(), requestFocus,
+                () -> RailwaysPsiUtils.findClassOrModule(engineClass, getModule()));
     }
 }

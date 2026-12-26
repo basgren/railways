@@ -14,7 +14,7 @@
             "Go to route action" popup available in code editor, invoked by
             <b>Ctrl + Shift + G</b> (<b>Cmd + Shift + G</b> on Mac).
             </li>
-        <li>Provides quick routes filtering by route path, controller/action or route name</li>
+        <li>Provides quick routes filtering by route path, controller/action, route name or request method</li>
     </ul>
 
     This plugin replaces 'Railways for IDEA'. If you have that plugin installed, please
@@ -37,9 +37,25 @@
             <li>Add support for IDE version 2026.3 and later</li>
             <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
                 It replaces 'Railways for IDEA', which should be uninstalled</li>
+            <li>Rework layout of the Routes panel: columns depend on its width, details of the selected
+                route are compact and can be hidden</li>
+            <li>Add filter by request method and history of searches</li>
+            <li>Sort the list of routes alphabetically, choose columns to be shown</li>
+            <li>Replace 'Hide Mounted Routes' button with 'Engine Routes' option in 'View Options'</li>
+            <li>Keep the list of routes while they are being refreshed, show an error if routes cannot
+                be retrieved</li>
+            <li>New icons of the Routes panel and request methods</li>
             <li>Fix Routes panel not being shown when Rails is detected after the project is
                 opened, or when several projects are opened</li>
+            <li>Fix automatic update of routes being cancelled if they are changed during the update</li>
+            <li>Fix routes missing from the list: with capital letters in the name, and with
+                neither a name nor a request method</li>
+            <li>Fix actions not being found if a controller includes several modules</li>
+            <li>Fix controllers of another application being opened if there are several ones in a project</li>
             <li>Fix Environment setting being ignored in recent Rails versions</li>
+            <li>Fix visibility of engine routes not being restored after IDE restart</li>
+            <li>Fix copy actions being enabled outside of the Routes panel</li>
+            <li>Fix closed projects being kept in memory</li>
             <li>Fix missing toolbar icons</li>
         </ul></p>
 
@@ -189,8 +205,8 @@
     <actions>
         <action id="railways.UpdateRoutesList"
                 class="net.bitpot.railways.actions.UpdateRoutesListAction"
-                text="Update Route List"
-                description="Update the list of routes"
+                text="Refresh Routes"
+                description="Load the list of routes again"
                 icon="AllIcons.Actions.Refresh">
             <keyboard-shortcut first-keystroke="shift control BACK_SLASH" keymap="$default" />
         </action>
@@ -206,16 +222,47 @@
 
         <action id="railways.settingsAction"
                 class="net.bitpot.railways.actions.SettingsAction"
-                text="Settings"
+                text="Route Settings…"
                 description="Open Railways settings dialog."
-                icon="AllIcons.Actions.Properties">
+                icon="AllIcons.General.GearPlain">
         </action>
 
-        <action id="railways.hideMountedRoutes"
-                class="net.bitpot.railways.actions.HideMountedRoutesAction"
-                text="Hide Mounted Routes"
-                description="Hide routes of mounted engines."
-                icon="net.bitpot.railways.gui.RailwaysIcons.HIDE_MOUNTED_ROUTES">
+        <action id="railways.showActionColumn"
+                class="net.bitpot.railways.actions.ViewOptionAction$ActionColumn"
+                text="Action Column"
+                description="Show actions of routes if there is enough space for them">
+        </action>
+
+        <action id="railways.showNameColumn"
+                class="net.bitpot.railways.actions.ViewOptionAction$NameColumn"
+                text="Name Column"
+                description="Show route names if there is enough space for them">
+        </action>
+
+        <action id="railways.showEngineRoutes"
+                class="net.bitpot.railways.actions.ViewOptionAction$EngineRoutes"
+                text="Engine Routes"
+                description="Show routes of mounted engines">
+        </action>
+
+        <action id="railways.sortList"
+                class="net.bitpot.railways.actions.ViewOptionAction$ListAlphabetically"
+                text="List Alphabetically"
+                description="Sort the list by paths instead of the order in routes.rb">
+        </action>
+
+        <action id="railways.goToAction"
+                class="net.bitpot.railways.actions.GoToRouteAction"
+                text="Go to Action"
+                description="Open the action of the selected route"
+                use-shortcut-of="EditSource">
+        </action>
+
+        <action id="railways.showDetails"
+                class="net.bitpot.railways.actions.ShowDetailsAction"
+                text="Show Details"
+                description="Show details of the selected route"
+                icon="AllIcons.Actions.PreviewDetailsVertically">
         </action>
 
         <action id="railways.copyRouteName"
@@ -243,20 +290,41 @@
 
         <group id="railways.MainToolbar">
             <reference ref="railways.UpdateRoutesList"/>
+        </group>
+
+
+        <group id="railways.viewOptions" popup="true" text="View Options"
+               description="Choose what is shown in the Routes panel" icon="AllIcons.Actions.Show">
+            <separator text="Show"/>
+            <reference ref="railways.showActionColumn"/>
+            <reference ref="railways.showNameColumn"/>
+            <reference ref="railways.showEngineRoutes"/>
+            <separator text="Sort"/>
+            <reference ref="railways.sortList"/>
+        </group>
+
+
+        <!-- Is opened by a right click on headers of columns -->
+        <group id="railways.columnsMenu">
+            <reference ref="railways.showActionColumn"/>
+            <reference ref="railways.showNameColumn"/>
+        </group>
+
+
+        <!-- Settings and actions which change appearance of the panel. Are shown on the right of the toolbar -->
+        <group id="railways.ViewToolbar">
+            <reference ref="railways.viewOptions"/>
+            <reference ref="railways.showDetails"/>
             <reference ref="railways.settingsAction"/>
-            <separator/>
-            <reference ref="railways.hideMountedRoutes"/>
         </group>
 
 
         <group id="railways.PopupMenu">
+            <reference ref="railways.goToAction"/>
+            <separator/>
             <reference ref="railways.copyRouteName"/>
             <reference ref="railways.copyFullRoutePath"/>
             <reference ref="railways.copyRoutePath"/>
-        </group>
-
-        <group id="railways.CopyMenu">
-            <reference ref="$Copy"/>
         </group>
 
     </actions>

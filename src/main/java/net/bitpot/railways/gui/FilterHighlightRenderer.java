@@ -94,7 +94,7 @@ public class FilterHighlightRenderer extends ColoredTableCellRenderer {
             // Highlighted part must be taken from the value as its character
             // case can differ from highlight parameter.
             append(value.substring(pos, pos + highlight.length()),
-                    RailwaysColors.REGULAR_HL_ATTR);
+                    RailwaysColors.getRegularAttributes(true));
 
             fromIndex = pos + highlight.length();
         }

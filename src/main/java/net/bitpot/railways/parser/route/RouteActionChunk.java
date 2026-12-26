@@ -17,15 +17,8 @@ public class RouteActionChunk extends TextChunk {
 
     @Override
     public SimpleTextAttributes getTextAttrs() {
-        SimpleTextAttributes textAttrs;
-
-        if (getType() == RouteActionChunk.ACTION)
-            textAttrs = isHighlighted() ?
-                    RailwaysColors.METHOD_HL_ATTR : RailwaysColors.METHOD_ATTR;
-        else
-            textAttrs = isHighlighted() ?
-                RailwaysColors.REGULAR_HL_ATTR : SimpleTextAttributes.REGULAR_ATTRIBUTES;
-
-        return textAttrs;
+        return getType() == RouteActionChunk.ACTION ?
+                RailwaysColors.getMethodAttributes(isHighlighted()) :
+                RailwaysColors.getRegularAttributes(isHighlighted());
     }
 }

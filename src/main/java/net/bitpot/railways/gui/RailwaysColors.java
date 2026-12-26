@@ -1,56 +1,92 @@
 package net.bitpot.railways.gui;
 
+import com.intellij.openapi.editor.DefaultLanguageHighlighterColors;
 import com.intellij.openapi.editor.colors.EditorColors;
+import com.intellij.openapi.editor.colors.EditorColorsManager;
 import com.intellij.openapi.editor.colors.TextAttributesKey;
+import com.intellij.openapi.editor.markup.TextAttributes;
 import com.intellij.ui.JBColor;
 import com.intellij.ui.SimpleTextAttributes;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 
-
+/**
+ * Colors of routes. They are the same as in the editor, so they are taken from the current color
+ * scheme every time: a user can change the scheme or the theme at any moment.
+ */
 public class RailwaysColors {
 
-    // Color of selection.
-    public static final Color HIGHLIGHT_BG_COLOR =
-            EditorColors.TEXT_SEARCH_RESULT_ATTRIBUTES.getDefaultAttributes()
-                    .getBackgroundColor();
-
-    // Route token colors
-    // Scheme color names can be taken in RubyMine/lib/resources.jar!/colorSchemes directory.
-    public static final Color PARAM_TOKEN_COLOR = schemeColor("RUBY_SYMBOL");
-    public static final Color METHOD_COLOR = schemeColor("RUBY_METHOD_NAME");
-    public static final Color OPTIONAL_TOKEN_COLOR = JBColor.GRAY;
-
-    // Color of the nonexistent action that's referenced by a route.
-    public static final Color DISABLED_ITEM_COLOR = JBColor.GRAY;
+    // Names of colors can be found in the "colorSchemes" directory of the Ruby plugin.
+    private static final TextAttributesKey PARAMETER_KEY = TextAttributesKey.find("RUBY_SYMBOL");
+    private static final TextAttributesKey METHOD_KEY = TextAttributesKey.find("RUBY_METHOD_NAME");
 
 
-
-    // Text attributes
-
-    public static final SimpleTextAttributes REGULAR_HL_ATTR = plainTextAttr(null, HIGHLIGHT_BG_COLOR);
-
-    public static final SimpleTextAttributes PARAM_TOKEN_ATTR = plainTextAttr(PARAM_TOKEN_COLOR, null);
-    public static final SimpleTextAttributes PARAM_TOKEN_HL_ATTR = plainTextAttr(PARAM_TOKEN_COLOR, HIGHLIGHT_BG_COLOR);
-
-    public static final SimpleTextAttributes OPTIONAL_TOKEN_ATTR = plainTextAttr(OPTIONAL_TOKEN_COLOR, null);
-    public static final SimpleTextAttributes OPTIONAL_TOKEN_HL_ATTR = plainTextAttr(OPTIONAL_TOKEN_COLOR, HIGHLIGHT_BG_COLOR);
-
-    public static final SimpleTextAttributes METHOD_ATTR = plainTextAttr(METHOD_COLOR, null);
-    public static final SimpleTextAttributes METHOD_HL_ATTR = plainTextAttr(METHOD_COLOR, HIGHLIGHT_BG_COLOR);
-
-    public static final SimpleTextAttributes DISABLED_ITEM_ATTR = plainTextAttr(DISABLED_ITEM_COLOR, null);
-    public static final SimpleTextAttributes DISABLED_ITEM_HL_ATTR = plainTextAttr(DISABLED_ITEM_COLOR, HIGHLIGHT_BG_COLOR);
-
-
-    private static Color schemeColor(String name) {
-        return TextAttributesKey.find(name)
-                .getDefaultAttributes().getForegroundColor();
+    @NotNull
+    public static SimpleTextAttributes getRegularAttributes(boolean isHighlighted) {
+        return createAttributes(null, isHighlighted);
     }
 
 
-    private static SimpleTextAttributes plainTextAttr(Color fgColor, Color bgColor) {
-        return new SimpleTextAttributes(bgColor, fgColor,
-                null, SimpleTextAttributes.STYLE_PLAIN);
+    /**
+     * Returns attributes of a parameter in a path, ex. ":id".
+     */
+    @NotNull
+    public static SimpleTextAttributes getParameterAttributes(boolean isHighlighted) {
+        Color color = getSchemeAttributes(PARAMETER_KEY).getForegroundColor();
+        // Light schemes don't have a color of Ruby symbols.
+        if (color == null)
+            color = getSchemeAttributes(DefaultLanguageHighlighterColors.INSTANCE_FIELD).getForegroundColor();
+
+        return createAttributes(color, isHighlighted);
+    }
+
+
+    /**
+     * Returns attributes of an optional part of a path.
+     */
+    @NotNull
+    public static SimpleTextAttributes getOptionalAttributes(boolean isHighlighted) {
+        return createAttributes(JBColor.GRAY, isHighlighted);
+    }
+
+
+    /**
+     * Returns attributes of a method of a controller.
+     */
+    @NotNull
+    public static SimpleTextAttributes getMethodAttributes(boolean isHighlighted) {
+        return createAttributes(getSchemeAttributes(METHOD_KEY).getForegroundColor(), isHighlighted);
+    }
+
+
+    /**
+     * Returns attributes of a controller or a method which doesn't exist.
+     */
+    @NotNull
+    public static SimpleTextAttributes getMissingItemAttributes(boolean isHighlighted) {
+        return createAttributes(JBColor.GRAY, isHighlighted);
+    }
+
+
+    @NotNull
+    private static TextAttributes getSchemeAttributes(@NotNull TextAttributesKey key) {
+        TextAttributes attributes = EditorColorsManager.getInstance().getGlobalScheme().getAttributes(key);
+        return attributes == null ? new TextAttributes() : attributes;
+    }
+
+
+    /**
+     * @param color Color of the text or null to use the default one.
+     * @param isHighlighted True if the text matches the filter.
+     */
+    private static SimpleTextAttributes createAttributes(@Nullable Color color, boolean isHighlighted) {
+        if (!isHighlighted)
+            return new SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color);
+
+        // Transparent components, ex. trees, paint only opaque background.
+        return new SimpleTextAttributes(getSchemeAttributes(EditorColors.TEXT_SEARCH_RESULT_ATTRIBUTES)
+                .getBackgroundColor(), color, null, SimpleTextAttributes.STYLE_OPAQUE);
     }
 }

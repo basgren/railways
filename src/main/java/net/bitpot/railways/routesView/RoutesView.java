@@ -19,7 +19,6 @@ import com.intellij.openapi.wm.ToolWindowContentUiType;
 import com.intellij.openapi.wm.ToolWindowManager;
 import com.intellij.openapi.wm.ex.ToolWindowManagerEx;
 import com.intellij.openapi.wm.ex.ToolWindowManagerListener;
-import com.intellij.openapi.wm.impl.content.ToolWindowContentUi;
 import com.intellij.psi.util.PsiModificationTracker;
 import com.intellij.ui.content.*;
 import com.intellij.util.Alarm;
@@ -36,7 +35,9 @@ import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import javax.swing.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Implements tool window logic. Synchronizes the number of tool window panes
@@ -66,11 +67,12 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     private final MessageBusConnection myConnection;
 
     private State myState = new State();
+    private boolean isVertical = true;
 
 
     public RoutesView(@NotNull Project project) {
         myProject = project;
-        mainPanel = new MainPanel(project);
+        mainPanel = new MainPanel(project, this);
         myConnection = myProject.getMessageBus().connect();
 
         // Subscribe on files changes to update Route list regularly.
@@ -84,9 +86,22 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     public static class State {
         public int selectedTabId;
         public boolean hideMountedRoutes;
+
+        public boolean actionColumn = true;
+        public boolean nameColumn = true;
+
+        public boolean listAlphabetical = false;
+
+        // Details take different place depending on the position of the tool window.
+        public boolean detailsAtSide = true;
+        public boolean detailsAtBottom = false;
+
+        // Columns that are shown together -> their shares of the width.
+        public Map<String, String> columnWidths = new HashMap<>();
     }
 
-    @Nullable
+
+    @NotNull
     @Override
     public RoutesView.State getState() {
         return myState;
@@ -108,10 +123,8 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
         myToolWindow = toolWindow;
         myContentManager = toolWindow.getContentManager();
 
-        if (!ApplicationManager.getApplication().isUnitTestMode()) {
+        if (!ApplicationManager.getApplication().isUnitTestMode())
             toolWindow.setContentUiType(ToolWindowContentUiType.getInstance("combo"), null);
-            toolWindow.getComponent().putClientProperty(ToolWindowContentUi.HIDE_ID_LABEL, "true");
-        }
 
         // Add all modules that are already added till this moment.
         Module[] modules = ModuleManager.getInstance(myProject).getModules();
@@ -142,6 +155,7 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
                 myContentManager.setSelectedContent(savedContent);
         }
 
+        mainPanel.setSettings(myState);
         mainPanel.getRouteFilter().setMountedRoutesVisible(!myState.hideMountedRoutes);
 
         myConnection.subscribe(ToolWindowManagerListener.TOPIC, new ToolWindowManagerListener() {
@@ -182,15 +196,82 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
-    private void updateToolWindowOrientation(ToolWindow toolWindow) {
+    /**
+     * Returns true if a user wants to see actions. They are shown only if there is enough space.
+     */
+    public boolean isActionColumnEnabled() {
+        return myState.actionColumn;
+    }
+
+
+    public void setActionColumnEnabled(boolean value) {
+        myState.actionColumn = value;
+        mainPanel.updateColumns();
+    }
+
+
+    /**
+     * Returns true if a user wants to see names. They are shown only if there is enough space.
+     */
+    public boolean isNameColumnEnabled() {
+        return myState.nameColumn;
+    }
+
+
+    public void setNameColumnEnabled(boolean value) {
+        myState.nameColumn = value;
+        mainPanel.updateColumns();
+    }
+
+
+    /**
+     * Returns true if the list is sorted by paths instead of the order of declaration.
+     */
+    public boolean isListAlphabetical() {
+        return myState.listAlphabetical;
+    }
+
+
+    public void setListAlphabetical(boolean value) {
+        myState.listAlphabetical = value;
+        mainPanel.updateSorting();
+    }
+
+
+    /**
+     * Returns true if the tool window is on the left or on the right.
+     */
+    public boolean isVertical() {
+        return isVertical;
+    }
+
+
+    public boolean isDetailsVisible() {
+        return isVertical ? myState.detailsAtSide : myState.detailsAtBottom;
+    }
+
+
+    public void setDetailsVisible(boolean value) {
+        if (isVertical)
+            myState.detailsAtSide = value;
+        else
+            myState.detailsAtBottom = value;
+
+        mainPanel.setDetailsVisible(value);
+    }
+
+
+    // Is called very often, see MainPanel.setOrientation.
+    void updateToolWindowOrientation(ToolWindow toolWindow) {
         if (toolWindow.isDisposed())
             return;
 
         ToolWindowAnchor anchor = toolWindow.getAnchor();
-        boolean isVertical = (anchor == ToolWindowAnchor.LEFT ||
+        isVertical = (anchor == ToolWindowAnchor.LEFT ||
                 anchor == ToolWindowAnchor.RIGHT);
 
         mainPanel.setOrientation(isVertical);
+        mainPanel.setDetailsVisible(isDetailsVisible());
     }
 
 
@@ -362,20 +443,11 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
      *                      appearance sync.
      */
     private void syncPanelWithRoutesManager(RoutesManager routesManager) {
-        switch(routesManager.getRoutesState()) {
-            case RoutesManager.UPDATING:
-                mainPanel.showLoadingMessage();
-                break;
+        mainPanel.setRoutes(routesManager.getRouteList(), routesManager);
+        mainPanel.showState(PanelState.of(routesManager));
 
-            case RoutesManager.UPDATED:
-                mainPanel.setUpdatedRoutes(routesManager.getRouteList());
-                updateRouteActionsStatus();
-                break;
-
-            case RoutesManager.ERROR:
-                mainPanel.showRoutesUpdateError(routesManager.getParserErrorCode());
-                break;
-        }
+        if (routesManager.getRoutesState() == RoutesManager.UPDATED)
+            updateRouteActionsStatus();
     }
 
     private boolean isLiveHighlightingEnabled() {

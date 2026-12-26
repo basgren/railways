@@ -144,8 +144,18 @@ public class Route implements NavigationItem {
         return path;
     }
 
+
+    /**
+     * Returns path without "(.:format)", which almost every route ends with.
+     */
+    @NotNull
+    public String getShortPath() {
+        return RailwaysUtils.stripRequestFormat(getPath());
+    }
+
+
     public String getPathWithMethod() {
-        String path = RailwaysUtils.stripRequestFormat(getPath());
+        String path = getShortPath();
 
         if (getRequestMethod() == RequestMethods.ANY)
             return path;
@@ -156,7 +166,7 @@ public class Route implements NavigationItem {
 
     public List<TextChunk> getPathChunks() {
         if (pathChunks == null)
-            pathChunks = RoutePathParser.getInstance().parse(getPath());
+            pathChunks = RoutePathParser.getInstance().parse(getShortPath());
 
         return pathChunks;
     }

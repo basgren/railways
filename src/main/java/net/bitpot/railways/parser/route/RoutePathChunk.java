@@ -17,18 +17,10 @@ public class RoutePathChunk extends TextChunk {
 
     @Override
     public SimpleTextAttributes getTextAttrs() {
-        switch(getType()) {
-            case RoutePathChunk.PARAMETER:
-                return isHighlighted() ? RailwaysColors.PARAM_TOKEN_HL_ATTR :
-                        RailwaysColors.PARAM_TOKEN_ATTR;
-
-            case RoutePathChunk.OPTIONAL:
-                return isHighlighted() ? RailwaysColors.OPTIONAL_TOKEN_HL_ATTR :
-                        RailwaysColors.OPTIONAL_TOKEN_ATTR;
-
-            default:
-                return isHighlighted() ? RailwaysColors.REGULAR_HL_ATTR :
-                        SimpleTextAttributes.REGULAR_ATTRIBUTES;
-        }
+        return switch (getType()) {
+            case RoutePathChunk.PARAMETER -> RailwaysColors.getParameterAttributes(isHighlighted());
+            case RoutePathChunk.OPTIONAL -> RailwaysColors.getOptionalAttributes(isHighlighted());
+            default -> RailwaysColors.getRegularAttributes(isHighlighted());
+        };
     }
 }

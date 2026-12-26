@@ -4,6 +4,7 @@ import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.progress.ProgressManager;
+import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
@@ -64,8 +65,7 @@ public class RailwaysPsiUtils {
 
         // If controller is not found among application classes, proceed with
         // global class lookup
-        RContainer cont = findClassOrModule(qualifiedClassName,
-                app.getProject());
+        RContainer cont = findClassOrModule(qualifiedClassName, app.getModule());
         return cont instanceof RClass ? (RClass)cont : null;
     }
 
@@ -96,7 +96,7 @@ public class RailwaysPsiUtils {
             if (method != null)
                 return method;
 
-            method = findMethodInClassModules(currentClass, methodName);
+            method = findMethodInClassModules(app, currentClass, methodName);
             if (method != null)
                 return method;
 
@@ -115,23 +115,37 @@ public class RailwaysPsiUtils {
 
 
     /**
-     * Performs search of specified class or module in IDE indexes.
+     * Performs search of specified class or module in IDE indexes. Several applications in a project
+     * can have classes with the same name, so the application itself and its gems are checked before
+     * the rest of the project.
      *
      * @param qualifiedName Full name of specified class or module controller
      *                      (with parent modules, ex. Devise::SessionsController)
-     * @param project Current project.
+     * @param module Module of the Rails application.
      * @return RClass object, RModule object or null.
      */
     @Nullable
     public static RContainer findClassOrModule(@NotNull String qualifiedName,
-                                               @NotNull Project project) {
+                                               @NotNull Module module) {
+        // The scope with libraries has only source directories, which are usually not set in Rails modules.
+        GlobalSearchScope moduleScope = module.getModuleContentWithDependenciesScope()
+                .union(module.getModuleWithDependenciesAndLibrariesScope(true));
+        RContainer result = findClassOrModule(qualifiedName, module.getProject(), moduleScope);
+
+        return result != null ? result : findClassOrModule(qualifiedName, module.getProject(),
+                GlobalSearchScope.allScope(module.getProject()));
+    }
+
+
+    @Nullable
+    private static RContainer findClassOrModule(String qualifiedName, Project project, GlobalSearchScope scope) {
         // Search should be performed using only class name, without modules.
         // For example, if we have Devise::SessionsController, we should search
         // for only 'SessionsController'
         String[] classPath = qualifiedName.split("::");
         String className = classPath[classPath.length - 1];
 
-        Collection<RElementWithFQN> items = findClassesAndModules(className, project);
+        Collection<RElementWithFQN> items = findClassesAndModules(className, project, scope);
 
         for (RElementWithFQN item: items) {
             String name = getQualifiedName(item);
@@ -165,12 +179,12 @@ public class RailwaysPsiUtils {
      *             without any modules, so to find `Devise::SessionsController`, we should pass
      *             only "SessionsController".
      * @param project Current project.
+     * @param scope Place to search in.
      * @return Collection of PSI elements which match specified name.
      */
     @NotNull
-    private static Collection<RElementWithFQN> findClassesAndModules(String name, Project project) {
-        GlobalSearchScope scope = GlobalSearchScope.allScope(project);
-
+    private static Collection<RElementWithFQN> findClassesAndModules(String name, Project project,
+                                                                     GlobalSearchScope scope) {
         return StubIndex.getElements(RubyClassModuleNameIndex.KEY,
                 name, project, scope, RElementWithFQN.class);
     }
@@ -236,13 +250,14 @@ public class RailwaysPsiUtils {
      *
      * the specified methodName will be searched in both modules, starting from the last one.
      *
+     * @param app Rails app.
      * @param ctrlClass Class to look for modules.
      * @param methodName Method name to search within modules of specified ruby
      *                   class
      * @return First method which name matches methodName or null
      */
     @Nullable
-    private static RMethod findMethodInClassModules(RClass ctrlClass, String methodName) {
+    private static RMethod findMethodInClassModules(RailsApp app, RClass ctrlClass, String methodName) {
         PsiElement[] elements = PsiTreeUtil.collectElements(ctrlClass,
                 INCLUDE_MODULE_FILTER);
 
@@ -254,8 +269,7 @@ public class RailwaysPsiUtils {
 
             // Unlike separate calls, the first module in the list of arguments has a priority.
             for (RPsiElement moduleNameArg : includeMethodCall.getArguments()) {
-                RContainer cont = findClassOrModule(moduleNameArg.getText(),
-                        ctrlClass.getProject());
+                RContainer cont = findClassOrModule(moduleNameArg.getText(), app.getModule());
 
                 RMethod method = cont instanceof RModule ?
                         RubyPsiUtil.getMethodWithPossibleZeroArgsByName(cont, methodName) : null;

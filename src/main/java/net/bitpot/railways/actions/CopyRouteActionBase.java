@@ -1,12 +1,19 @@
 package net.bitpot.railways.actions;
 
-import org.jetbrains.annotations.NotNull;
-import com.intellij.ide.CopyProvider;
-import com.intellij.openapi.actionSystem.*;
-import net.bitpot.railways.gui.RoutesCopyProvider;
+import com.intellij.ide.TextCopyProvider;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.DataContext;
+import com.intellij.openapi.actionSystem.PlatformDataKeys;
+import com.intellij.openapi.actionSystem.Presentation;
 import net.bitpot.railways.models.Route;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Provides functionality to copy route data from selected items. Requires
@@ -26,25 +33,28 @@ public abstract class CopyRouteActionBase extends AnAction {
     public void actionPerformed(AnActionEvent anActionEvent) {
         DataContext ctx = anActionEvent.getDataContext();
 
-        // Other components of the IDE provide items of other types.
-        Object[] items = PlatformDataKeys.SELECTED_ITEMS.getData(ctx);
-        if (items == null)
+        List<String> values = getValues(ctx).toList();
+        if (values.isEmpty())
             return;
 
-        Route[] routes = Arrays.stream(items)
-                .filter(Route.class::isInstance)
-                .toArray(Route[]::new);
-        if (routes.length == 0)
-            return;
-
-        CopyProvider provider = new RoutesCopyProvider(routes) {
+        new TextCopyProvider() {
             @Override
-            public String getCopyValue(Route route) {
-                return getRouteValue(route);
+            public Collection<String> getTextLinesToCopy() {
+                return values;
             }
-        };
+        }.performCopy(ctx);
+    }
 
-        provider.performCopy(ctx);
+
+    private Stream<String> getValues(@NotNull DataContext context) {
+        Object[] items = PlatformDataKeys.SELECTED_ITEMS.getData(context);
+        if (items == null)
+            return Stream.empty();
+
+        // Other components of the IDE provide items of other types.
+        return Arrays.stream(items)
+                .map(item -> item instanceof Route route ? getRouteValue(route) : "")
+                .filter(value -> !value.isEmpty());
     }
 
     @NotNull
@@ -57,13 +67,9 @@ public abstract class CopyRouteActionBase extends AnAction {
     @Override
     public void update(AnActionEvent event) {
         Presentation presentation = event.getPresentation();
-        DataContext dataContext = event.getDataContext();
 
-        // Selected item is faster than building selected route list every time,
-        // so we'll use it to check whether anything is selected.
-        Object selectedItem = PlatformDataKeys.SELECTED_ITEM.getData(dataContext);
-
-        presentation.setEnabled(selectedItem instanceof Route);
+        // The stream is lazy, so only the first suitable item is processed.
+        presentation.setEnabled(getValues(event.getDataContext()).findFirst().isPresent());
         presentation.setVisible(true);
     }
 }

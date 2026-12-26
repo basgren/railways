@@ -4,6 +4,8 @@ Rails applications for checking Railways by hand in a running IDE. They are not 
 plugin.
 
 * `rails-8` - Rails 8.1 application with all kinds of routes, no database and no views.
+* `rails-8-shop` - a small application with the same versions of Ruby and gems. It's opened together with
+  the first one to check [several modules](#several-modules) in a project.
 
 ## Setup
 
@@ -99,15 +101,32 @@ Open the **Routes** panel and refresh the list.
 | `/old-books`, `/block-redirect` | Shown as redirects |
 | `/blog`, `/rack` | Shown as mounted applications |
 | `/lambda` | Shown as `Inline handler (Proc/Lambda)`, cannot be opened |
-| `/blog/posts` | Placed after `/blog`, hidden by **Hide Mounted Routes** |
+| `/blog/posts` | Placed after `/blog`, hidden if **View Options → Engine Routes** is off |
 
 Also check that:
 
 * every request method has its own icon in light and dark themes, and the tooltip shows its name;
-* the filter works by path, action and name;
+* the filter works by path, action, name and request method, ex. `POST /books`. The menu of the field
+  selects several methods without being closed;
+* typing in the list starts a search, the down arrow returns to the list, **Enter** opens the selected
+  route;
+* the counter shows 47 routes, and 44 if routes of engines are hidden;
+* the magnifier in the filter opens previous searches. A search is added there by **Enter** or when the
+  field loses the focus;
+* columns are hidden one by one when the panel becomes narrower;
+* a right click on the header opens a menu of columns. If all of them are switched off, only paths are
+  shown;
+* details of the selected route show its order after the path, ex. `#43` for `/blog/posts`. It's the same
+  in the sorted list;
+* **View Options → List Alphabetically** sorts the list: plain paths, then parameters, then
+  `/*unmatched`. The selected route stays selected;
+* rows become lower when **Compact Mode** of the IDE is switched on;
+* the toolbar is on the left if the panel is at the bottom of the window;
+* the list stays visible while it's being refreshed, a thin line runs above it;
+* colors are updated when the theme is changed;
 * **Ctrl+Shift+G** (**Cmd+Shift+G** on macOS) opens a popup with routes;
 * the context menu copies the name and the path of a route;
-* the settings dialog opens from the toolbar;
+* the gear at the end of the toolbar opens settings of the selected module;
 * `/test-env-only` is shown only when the `test` environment is selected in the settings;
 * a wrong name of the routes task in the settings causes an error with a link to the settings, not an
   empty list;
@@ -116,6 +135,26 @@ Also check that:
 * the panel is shown in both windows when a second Rails project is opened;
 * the panel appears by itself in a project without the `.idea` directory. Close the project and
   delete `test-apps/rails-8/.idea` to check it.
+
+### Several modules
+
+Install the gems of the second application, if they are not installed yet:
+
+```
+cd test-apps/rails-8-shop
+bundle install
+```
+
+Open `rails-8` in RubyMine, then select **File → Open…**, choose `test-apps/rails-8-shop` and click
+**Attach**. Select the Ruby interpreter for the new module too. Check that:
+
+* the title of the **Routes** panel becomes a list of two modules;
+* `rails-8-shop` has 19 routes, none of them are from the first application;
+* every module remembers its selected route;
+* `/books` and `/concern-action` open `BooksController` and `ConcernActions` of the selected module, both
+  applications have classes with these names;
+* `/missing-comments` opens `CommentsController` of the first application, as there is no other one;
+* the module disappears from the panel after it's removed from the project.
 
 ## Changing routes
 
