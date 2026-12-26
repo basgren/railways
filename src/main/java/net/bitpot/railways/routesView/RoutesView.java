@@ -31,7 +31,7 @@ import net.bitpot.railways.navigation.ChooseByRouteRegistry;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.plugins.ruby.rails.model.RailsApp;
+import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import javax.swing.*;
 import java.util.ArrayList;
@@ -336,7 +336,7 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
 
 
     private class PSIModificationListener implements PsiModificationTracker.Listener {
-        final Alarm alarm = new Alarm();
+        final Alarm alarm = new Alarm(RoutesView.this);
 
         @Override
         public void modificationCountChanged() {
@@ -346,7 +346,7 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
                 return;
 
             alarm.cancelAllRequests();
-            alarm.addRequest(RoutesView.this::refreshRouteActionsStatus, 1000, ModalityState.NON_MODAL);
+            alarm.addRequest(RoutesView.this::refreshRouteActionsStatus, 1000, ModalityState.nonModal());
         }
     }
 

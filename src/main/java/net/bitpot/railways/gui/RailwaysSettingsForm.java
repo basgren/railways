@@ -5,15 +5,15 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.LanguageTextField;
 import com.intellij.ui.TextFieldWithAutoCompletion;
 import com.intellij.ui.TextFieldWithAutoCompletionListProvider;
+import kotlin.sequences.SequencesKt;
 import net.bitpot.railways.routesView.RoutesManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.rails.RailsUtil;
-import org.jetbrains.plugins.ruby.tasks.rake.RakeTaskModuleCache;
-import org.jetbrains.plugins.ruby.tasks.rake.task.RakeTask;
+import org.jetbrains.plugins.ruby.rake.workspace.storage.ExtensionsKt;
+import org.jetbrains.plugins.ruby.rake.workspace.storage.RakeTaskEntity;
 
 import javax.swing.*;
-import java.util.List;
 
 
 public class RailwaysSettingsForm {
@@ -33,49 +33,44 @@ public class RailwaysSettingsForm {
     }
 
 
-    private TextFieldWithAutoCompletion<RakeTask> createRakeTaskNamesEdit() {
+    private TextFieldWithAutoCompletion<RakeTaskEntity> createRakeTaskNamesEdit() {
 
-        TextFieldWithAutoCompletionListProvider<RakeTask> listProvider =
-                new TextFieldWithAutoCompletionListProvider<RakeTask>(null) {
+        TextFieldWithAutoCompletionListProvider<RakeTaskEntity> listProvider =
+                new TextFieldWithAutoCompletionListProvider<RakeTaskEntity>(null) {
                     @Override
-                    protected Icon getIcon(@NotNull RakeTask rakeTask) {
+                    protected Icon getIcon(@NotNull RakeTaskEntity rakeTask) {
                         return RailwaysIcons.RAKE;
                     }
 
                     @NotNull
                     @Override
-                    protected String getLookupString(@NotNull RakeTask rakeTask) {
-                        if (rakeTask.getFullCommand() == null)
-                            return "";
-
-                        return rakeTask.getFullCommand();
+                    protected String getLookupString(@NotNull RakeTaskEntity rakeTask) {
+                        return rakeTask.getName();
                     }
 
                     @Override
-                    protected String getTailText(@NotNull RakeTask rakeTask) {
+                    protected String getTailText(@NotNull RakeTaskEntity rakeTask) {
                         return " " + rakeTask.getDescription();
                     }
 
                     @Nullable
                     @Override
-                    protected String getTypeText(@NotNull RakeTask rakeTask) {
+                    protected String getTypeText(@NotNull RakeTaskEntity rakeTask) {
                         return null;
                     }
 
                     @Override
-                    public int compare(RakeTask rakeTask, RakeTask rakeTask2) {
-                        return StringUtil.compare(rakeTask.getFullCommand(),
-                                rakeTask2.getFullCommand(), false);
+                    public int compare(RakeTaskEntity rakeTask, RakeTaskEntity rakeTask2) {
+                        return StringUtil.compare(rakeTask.getName(),
+                                rakeTask2.getName(), false);
                     }
                 };
 
 
-        TextFieldWithAutoCompletion<RakeTask> field = new TextFieldWithAutoCompletion<>(
+        TextFieldWithAutoCompletion<RakeTaskEntity> field = new TextFieldWithAutoCompletion<>(
                 myModule.getProject(), listProvider, true, null);
 
-        RakeTaskModuleCache cachedTasks = RakeTaskModuleCache.getInstance(myModule);
-        List<RakeTask> rakeList = cachedTasks != null ? cachedTasks.getRakeTaskCmdsList() : null;
-        listProvider.setItems(rakeList);
+        listProvider.setItems(SequencesKt.toList(ExtensionsKt.getRakeTasks(myModule)));
 
         return field;
     }

@@ -12,7 +12,7 @@ import net.bitpot.railways.parser.route.TextChunk;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.plugins.ruby.rails.model.RailsApp;
+import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import javax.swing.*;
 import java.util.List;

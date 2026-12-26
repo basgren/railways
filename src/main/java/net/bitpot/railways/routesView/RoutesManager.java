@@ -7,6 +7,7 @@ import com.intellij.openapi.components.State;
 import com.intellij.openapi.components.Storage;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.module.ModuleUtilCore;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.util.io.FileUtil;
@@ -16,7 +17,7 @@ import net.bitpot.railways.parser.RailsRoutesParser;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.plugins.ruby.rails.model.RailsApp;
+import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import java.io.File;
 import java.util.LinkedList;
@@ -418,12 +419,11 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
     @Nullable
     private String getCacheFileName() {
         // TODO: check where cache file is placed in IntelliJ IDEA
-        VirtualFile moduleFile = getModule().getModuleFile();
-        if (moduleFile == null || moduleFile.getParent() == null)
+        File moduleDir = new File(ModuleUtilCore.getModuleDirPath(getModule()));
+        if (!moduleDir.isDirectory())
             return null;
 
-        return moduleFile.getParent().getPresentableUrl() +
-                File.separator + "railways.cache";
+        return new File(moduleDir, "railways.cache").getPath();
     }
 
 }

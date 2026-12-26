@@ -6,6 +6,8 @@ import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationType;
 import com.intellij.notification.Notifications;
 import com.intellij.openapi.actionSystem.*;
+import com.intellij.openapi.actionSystem.ex.ActionUtil;
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
@@ -21,7 +23,7 @@ import net.bitpot.railways.routesView.RoutesManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.gem.RubyGemExecutionContext;
-import org.jetbrains.plugins.ruby.rails.model.RailsApp;
+import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 /**
  * Class that contains all API methods for Railways plugin.
@@ -121,16 +123,10 @@ public class RailwaysUtils {
 
         // For simple actions which don't heavily use data context, we can create
         // it manually.
-        DataContext dataContext = dataId -> {
-            if (CommonDataKeys.PROJECT.is(dataId))
-                return project;
+        DataContext dataContext = SimpleDataContext.getProjectContext(project);
 
-            return null;
-        };
-
-        act.actionPerformed(new AnActionEvent(null, dataContext,
-                ActionPlaces.UNKNOWN, act.getTemplatePresentation(),
-                ActionManager.getInstance(), 0));
+        ActionUtil.performAction(act, AnActionEvent.createEvent(act, dataContext, null,
+                ActionPlaces.UNKNOWN, ActionUiKind.NONE, null));
     }
 
 

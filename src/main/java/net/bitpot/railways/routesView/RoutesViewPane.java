@@ -11,7 +11,7 @@ import com.intellij.ui.content.Content;
 import com.intellij.util.Alarm;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.plugins.ruby.rails.model.RailsApp;
+import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 /**
  * Stores data for a module panel in Routes tool window.
@@ -21,7 +21,6 @@ public class RoutesViewPane implements Disposable {
     private final Module myModule;
     private final Content myContent;
     private final RoutesManager myRoutesManager;
-    private final PsiTreeChangeListener myRoutesChangeListener;
     private boolean isInvalidated = false;
 
 
@@ -38,16 +37,15 @@ public class RoutesViewPane implements Disposable {
         myRoutesManager = myModule.getService(RoutesManager.class);
         myRoutesManager.initRouteList();
 
-        myRoutesChangeListener = new MyPsiTreeChangeListener(railsApp.getRoutesFiles(), toolWindow);
+        PsiTreeChangeListener routesChangeListener = new MyPsiTreeChangeListener(railsApp.getRoutesFiles(), toolWindow);
 
         PsiManager.getInstance(myModule.getProject())
-                .addPsiTreeChangeListener(myRoutesChangeListener, this);
+                .addPsiTreeChangeListener(routesChangeListener, this);
     }
 
 
     public void dispose() {
-        PsiManager.getInstance(myModule.getProject())
-                .removePsiTreeChangeListener(myRoutesChangeListener);
+        // The listener and its alarm are disposed automatically together with this pane.
     }
 
 
@@ -87,7 +85,7 @@ public class RoutesViewPane implements Disposable {
 
 
     private class MyPsiTreeChangeListener extends PsiTreeChangeAdapter {
-        private final Alarm alarm = new Alarm();
+        private final Alarm alarm = new Alarm(RoutesViewPane.this);
         private final RailsApp.RoutesFiles<VirtualFile> routesFiles;
         private final ToolWindow myToolWindow;
 
@@ -121,7 +119,7 @@ public class RoutesViewPane implements Disposable {
             }
 
             alarm.cancelAllRequests();
-            alarm.addRequest(RoutesViewPane.this::updateRoutes, 700, ModalityState.NON_MODAL);
+            alarm.addRequest(RoutesViewPane.this::updateRoutes, 700, ModalityState.nonModal());
         }
     }
 }

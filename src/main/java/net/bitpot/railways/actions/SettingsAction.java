@@ -3,6 +3,7 @@ package net.bitpot.railways.actions;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import net.bitpot.railways.gui.RailwaysSettingsDialog;
 import net.bitpot.railways.routesView.RoutesManager;
@@ -10,7 +11,7 @@ import net.bitpot.railways.routesView.RoutesView;
 import org.jetbrains.annotations.NotNull;
 
 
-public class SettingsAction extends AnAction {
+public class SettingsAction extends AnAction implements DumbAware {
 
     /**
      * Implement this method to provide your action handler.

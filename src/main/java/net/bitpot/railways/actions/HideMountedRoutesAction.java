@@ -1,5 +1,7 @@
 package net.bitpot.railways.actions;
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+import org.jetbrains.annotations.NotNull;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.ToggleAction;
 import com.intellij.openapi.project.Project;
@@ -9,6 +11,13 @@ import net.bitpot.railways.routesView.RoutesView;
  *
  */
 public class HideMountedRoutesAction extends ToggleAction {
+
+    @NotNull
+    @Override
+    public ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.EDT;
+    }
+
 
     @Override
     public boolean isSelected(AnActionEvent event) {

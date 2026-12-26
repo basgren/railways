@@ -6,7 +6,6 @@ import com.intellij.ui.table.JBTable;
 import com.intellij.util.ArrayUtil;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteTableModel;
-import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,11 +17,11 @@ import java.awt.event.MouseEvent;
 /**
  * We should add some behavior to default JTable to be able copy custom data.
  *
- * Our component (JTable) should implement DataProvider interface. In this
+ * Our component (JTable) should implement UiDataProvider interface. In this
  * case when action is invoked in context of this component, we will be able to
  * pass our own data to the action handler.
  */
-public class RoutesTable extends JBTable implements DataProvider {
+public class RoutesTable extends JBTable implements UiDataProvider {
 
     /**
      * Constructs a default <code>JTable</code> that is initialized with a default
@@ -37,23 +36,14 @@ public class RoutesTable extends JBTable implements DataProvider {
 
 
     /**
-     * Method returns custom data object. It's useful for replacing IDE's data providers by custom ones.
+     * Provides selected routes to the actions that are invoked in context of this table.
      *
-     * @param dataId Data key
-     * @return Data object.
+     * @param sink Sink that receives the data.
      */
-    @Nullable
     @Override
-    public Object getData(@NotNull @NonNls String dataId) {
-        // Good example of usage is in com.intellij.openapi.editor.impl.EditorComponentImpl (see getData method)
-
-        if (PlatformDataKeys.SELECTED_ITEMS.is(dataId))
-            return getSelectedRoutes();
-
-        if (PlatformDataKeys.SELECTED_ITEM.is(dataId))
-            return getSelectedRoute();
-
-        return null;
+    public void uiDataSnapshot(@NotNull DataSink sink) {
+        sink.set(PlatformDataKeys.SELECTED_ITEMS, getSelectedRoutes());
+        sink.set(PlatformDataKeys.SELECTED_ITEM, getSelectedRoute());
     }
 
 

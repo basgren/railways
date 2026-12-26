@@ -1,5 +1,6 @@
 package net.bitpot.railways.actions;
 
+import org.jetbrains.annotations.NotNull;
 import com.intellij.ide.CopyProvider;
 import com.intellij.openapi.actionSystem.*;
 import net.bitpot.railways.gui.RoutesCopyProvider;
@@ -34,6 +35,13 @@ public abstract class CopyRouteActionBase extends AnAction {
 
         provider.performCopy(ctx);
     }
+
+    @NotNull
+    @Override
+    public ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.BGT;
+    }
+
 
     @Override
     public void update(AnActionEvent event) {

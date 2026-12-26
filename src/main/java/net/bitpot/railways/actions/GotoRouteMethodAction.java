@@ -1,5 +1,6 @@
 package net.bitpot.railways.actions;
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.ide.actions.GotoActionBase;
 import com.intellij.ide.util.gotoByName.ChooseByNameFilter;
 import com.intellij.ide.util.gotoByName.ChooseByNamePopup;
@@ -45,6 +46,13 @@ public class GotoRouteMethodAction extends GotoActionBase {
                     ((Route) element).navigate(true);
             }
         });
+    }
+
+
+    @NotNull
+    @Override
+    public ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.BGT;
     }
 
 
