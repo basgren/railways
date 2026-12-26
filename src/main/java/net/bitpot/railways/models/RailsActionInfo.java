@@ -94,8 +94,7 @@ public class RailsActionInfo {
         RClass psiClass = data.psiClass;
         RMethod psiMethod = data.psiMethod;
 
-        String qualifiedName =
-                RailwaysPsiUtils.getControllerClassNameByShortName(controllerShortName);
+        String qualifiedName = RailwaysPsiUtils.getControllerClassName(controllerShortName, app.getModule());
 
         if (psiClass != null && (!psiClass.isValid() ||
                 !qualifiedName.equalsIgnoreCase(RailwaysPsiUtils.getQualifiedName(psiClass)))) {
