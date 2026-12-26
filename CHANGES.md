@@ -12,6 +12,8 @@ Railways - Change Notes
 * Fix missing routes with capital letters in the name, and with neither a name nor a request method
 * Fix actions not being found if a controller includes several modules
 * Fix endless search of an action if a controller is inherited from itself
+* Fix "Hide Mounted Routes" option and selected module not being restored after IDE restart
+* Fix closed projects being kept in memory
 * Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
 * Replace deprecated and removed IDE and Ruby plugin API

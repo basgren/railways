@@ -65,7 +65,7 @@ public class RailwaysPostStartupActivity implements ProjectActivity {
 
         @Override
         public void moduleRemoved(@NotNull Project project, @NotNull Module module) {
-            RoutesView.getInstance(project).removeModulePane(module);
+            RoutesView.onModuleRemoved(project, module);
         }
     }
 }

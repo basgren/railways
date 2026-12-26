@@ -31,10 +31,12 @@ import net.bitpot.railways.navigation.ChooseByRouteRegistry;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.TestOnly;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 
 import javax.swing.*;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Implements tool window logic. Synchronizes the number of tool window panes
@@ -78,9 +80,10 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
-    static class State {
-        int selectedTabId;
-        boolean hideMountedRoutes;
+    // The class and its fields should be public, otherwise they are not persisted.
+    public static class State {
+        public int selectedTabId;
+        public boolean hideMountedRoutes;
     }
 
     @Nullable
@@ -229,6 +232,12 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
+    @TestOnly
+    List<RoutesViewPane> getPanes() {
+        return myPanes;
+    }
+
+
     private void setCurrentPane(RoutesViewPane pane) {
         if (currentPane == pane)
             return;
@@ -292,6 +301,7 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
 
         // Bind content with pane for further use
         RoutesViewPane pane = new RoutesViewPane(railsApp, myToolWindow, content);
+        Disposer.register(this, pane);
         myPanes.add(pane);
 
         // Register contributor
@@ -307,13 +317,33 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
-    public void removeModulePane(Module module) {
+    /**
+     * Removes the pane of a module that is removed from a project. Can be called from any thread.
+     *
+     * @param project Project which contained the module.
+     * @param module Removed module.
+     */
+    public static void onModuleRemoved(@NotNull Project project, @NotNull Module module) {
+        ApplicationManager.getApplication().invokeLater(() -> {
+            // Don't create the view and all its UI if it's not used yet.
+            RoutesView view = project.getServiceIfCreated(RoutesView.class);
+            if (view != null)
+                view.removeModulePane(module);
+        }, project.getDisposed());
+    }
+
+
+    private void removeModulePane(Module module) {
         // Find corresponding content by module...
         for (RoutesViewPane pane : myPanes)
             if (pane.getModule() == module) {
                 // ... and remove it from panels list.
                 myContentManager.removeContent(pane.getContent(), true);
                 myPanes.remove(pane);
+
+                // Another pane is already selected, if there is any.
+                if (currentPane == pane)
+                    setCurrentPane(null);
 
                 // Remove contributor
                 ChooseByRouteRegistry.getInstance(myProject)
