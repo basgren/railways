@@ -23,7 +23,8 @@ route to its action.
 
 ## Installation
 
-Open **Settings → Plugins → Marketplace** in the IDE, search for **Railways** and click **Install**.
+Open **Settings → Plugins → Marketplace** in the IDE, search for
+[Railways](https://plugins.jetbrains.com/plugin/7110-railways) and click **Install**.
 
 Requires RubyMine 2026.3 or later, or IntelliJ IDEA 2026.3 or later with an Ultimate subscription and the
 [Ruby plugin](https://plugins.jetbrains.com/plugin/1293-ruby). If you have the old "Railways for IDEA" plugin,
