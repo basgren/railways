@@ -4,28 +4,23 @@
     <name>Railways</name>
     <category>Navigation</category>
     <description><![CDATA[
-    Railways is a plugin for RubyMine and IntelliJ IDEA (with the Ruby plugin installed)
-    that makes navigation between Ruby on Rails route actions much quicker.<br/>
+    <p>Railways shows all routes of a Ruby on Rails application and takes you from a route to its action.</p>
 
-    Features:
     <ul>
-        <li>Displays routes of Ruby On Rails application/engine in a separate "Routes" panel</li>
-        <li>Adds quick navigation to action implementation from "Routes" panel or
-            "Go to route action" popup available in code editor, invoked by
-            <b>Ctrl + Shift + G</b> (<b>Cmd + Shift + G</b> on Mac).
-            </li>
-        <li>Shows routes as a list in the order of declaration or as a tree grouped by parts of their paths</li>
-        <li>Provides quick routes filtering by route path, controller/action, route name or request method</li>
+        <li>View routes as a list in the order of <code>routes.rb</code> or as a tree</li>
+        <li>Jump to a controller action from the "Routes" panel, or from anywhere with <b>Ctrl+Shift+G</b>
+            (<b>Cmd+Shift+G</b> on macOS)</li>
+        <li>Search by path, action, route name and request method, for example <code>POST /books</code></li>
+        <li>See at once which routes have no action</li>
+        <li>Update the list automatically when <code>routes.rb</code> is changed (switched on in the settings)</li>
+        <li>Work with mounted engines and several Rails applications in a project</li>
     </ul>
 
-    This plugin replaces 'Railways for IDEA'. If you have that plugin installed, please
-    uninstall it: the two plugins cannot be enabled at the same time.
+    <p>Works in RubyMine and in IntelliJ IDEA with the Ruby plugin installed. It replaces "Railways for IDEA":
+    uninstall that plugin first, as they cannot be enabled at the same time.</p>
 
-    <br/>
-    Please feel free to report a bug or a suggestion on
-    <a href="https://github.com/basgren/railways">GitHub plugin page</a> or
-    via e-mail provided on the
-    <a href="https://plugins.jetbrains.com/plugin/7110">plugin page</a>.
+    <p>Bug reports and suggestions are welcome on
+    <a href="https://github.com/basgren/railways/issues">GitHub</a>.</p>
     ]]></description>
 
     <vendor email="bas.gren@gmail.com">Basil Gren</vendor>
