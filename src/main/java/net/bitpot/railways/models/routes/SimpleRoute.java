@@ -8,8 +8,6 @@ import net.bitpot.railways.models.requestMethods.RequestMethod;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
-import org.jetbrains.plugins.ruby.ruby.codeInsight.resolve.scope.RElementWithFQN;
-import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.classes.RClass;
 
 import javax.swing.*;
 
@@ -49,12 +47,8 @@ public class SimpleRoute extends Route {
         if (controllerName.contains(":"))
             return getActionTitle();
 
-        String ctrlClassName;
-
-        RClass ctrlClass = getActionInfo().getPsiClass();
-        if (ctrlClass != null)
-            ctrlClassName = ((RElementWithFQN)ctrlClass).getFQN().toString();
-        else
+        String ctrlClassName = getActionInfo().getClassName();
+        if (ctrlClassName == null)
             ctrlClassName = RailwaysPsiUtils.getControllerClassNameByShortName(controllerName);
 
         return String.format("%s#%s", ctrlClassName, actionName);
@@ -82,13 +76,12 @@ public class SimpleRoute extends Route {
 
     @Override
     public void navigate(boolean requestFocus) {
-        getActionInfo().update(getModule(), controllerName, actionName);
+        RailwaysPsiUtils.navigateInBackground(getModule().getProject(), requestFocus, () -> {
+            updateActionStatus(RailsApp.fromModule(getModule()));
 
-        if (getActionInfo().getPsiMethod() != null)
-            getActionInfo().getPsiMethod().navigate(requestFocus);
-
-        else if (getActionInfo().getPsiClass() != null)
-            getActionInfo().getPsiClass().navigate(requestFocus);
+            return getActionInfo().getPsiMethod() != null ?
+                    getActionInfo().getPsiMethod() : getActionInfo().getPsiClass();
+        });
     }
 
     @Override

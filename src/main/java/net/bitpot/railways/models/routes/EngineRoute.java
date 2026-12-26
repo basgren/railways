@@ -1,11 +1,11 @@
 package net.bitpot.railways.models.routes;
 
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.project.Project;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.requestMethods.RequestMethod;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
-import org.jetbrains.plugins.ruby.ruby.lang.psi.holders.RContainer;
 
 import javax.swing.*;
 
@@ -35,10 +35,8 @@ public class EngineRoute extends Route {
 
     @Override
     public void navigate(boolean requestFocus) {
-        RContainer container = RailwaysPsiUtils.
-                findClassOrModule(engineClass, getModule().getProject());
-
-        if (container != null)
-            container.navigate(requestFocus);
+        Project project = getModule().getProject();
+        RailwaysPsiUtils.navigateInBackground(project, requestFocus,
+                () -> RailwaysPsiUtils.findClassOrModule(engineClass, project));
     }
 }

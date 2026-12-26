@@ -5,16 +5,20 @@ import com.intellij.execution.process.ProcessOutput;
 import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationType;
 import com.intellij.notification.Notifications;
+import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.actionSystem.ex.ActionUtil;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
+import com.intellij.openapi.application.ModalityState;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
-import com.intellij.openapi.project.DumbService;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.roots.ModuleRootManager;
+import com.intellij.util.concurrency.AppExecutorUtil;
 import net.bitpot.railways.gui.ErrorInfoDlg;
 import net.bitpot.railways.gui.StringFormatter;
 import net.bitpot.railways.models.Route;
@@ -138,15 +142,34 @@ public class RailwaysUtils {
     }
 
 
-    public static void updateActionsStatus(Module module, RouteList routeList) {
-        RailsApp app = RailsApp.fromModule(module);
-        if ((app == null) || (DumbService.isDumb(module.getProject())))
-            return;
-
+    /**
+     * Finds actions of the routes in background. If the project is being indexed, waits until the
+     * indexing is finished.
+     *
+     * @param module Rails module which routes belong to.
+     * @param routeList Routes to update.
+     * @param parent The update is cancelled when this object is disposed.
+     * @param onUpdated Is called in UI thread when all routes are updated.
+     */
+    public static void updateActionsStatus(@NotNull Module module, @NotNull RouteList routeList,
+                                           @NotNull Disposable parent, @NotNull Runnable onUpdated) {
         // TODO: investigate multiple calls of this method when switching focus from code to tool window without any changes.
 
-        for (Route route: routeList)
-            route.updateActionStatus(app);
+        ReadAction.nonBlocking(() -> {
+                    RailsApp app = module.isDisposed() ? null : RailsApp.fromModule(module);
+                    if (app == null)
+                        return;
+
+                    for (Route route : routeList) {
+                        ProgressManager.checkCanceled();
+                        route.updateActionStatus(app);
+                    }
+                })
+                .inSmartMode(module.getProject())
+                .expireWith(parent)
+                .coalesceBy(RailwaysUtils.class, module)
+                .finishOnUiThread(ModalityState.nonModal(), ignored -> onUpdated.run())
+                .submit(AppExecutorUtil.getAppExecutorService());
     }
 
 

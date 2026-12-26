@@ -29,7 +29,7 @@ public class LabelWithCopy extends JBLabel implements DataProvider {
                         .getAction("railways.CopyMenu");
 
                 ActionPopupMenu popupMenu =
-                        actMgr.createActionPopupMenu(ActionPlaces.UNKNOWN, group);
+                        actMgr.createActionPopupMenu("RailwaysCopyMenu", group);
                 popupMenu.getComponent().show(comp, x, y);
             }
         });

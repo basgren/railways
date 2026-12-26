@@ -339,6 +339,7 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
 
             case RoutesManager.UPDATED:
                 mainPanel.setUpdatedRoutes(routesManager.getRouteList());
+                updateRouteActionsStatus();
                 break;
 
             case RoutesManager.ERROR:
@@ -360,8 +361,23 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
         if (rm.isUpdating() || routes.size() == 0 || !isLiveHighlightingEnabled())
             return;
 
-        RailwaysUtils.updateActionsStatus(currentPane.getModule(), routes);
-        mainPanel.refresh();
+        updateRouteActionsStatus();
+    }
+
+
+    /**
+     * Finds actions of the routes from the current pane and then repaints them.
+     */
+    private void updateRouteActionsStatus() {
+        RoutesViewPane pane = currentPane;
+        if (pane == null)
+            return;
+
+        RouteList routes = pane.getRoutesManager().getRouteList();
+        RailwaysUtils.updateActionsStatus(pane.getModule(), routes, this, () -> {
+            if (pane == currentPane && routes == pane.getRoutesManager().getRouteList())
+                mainPanel.refresh();
+        });
     }
 
 

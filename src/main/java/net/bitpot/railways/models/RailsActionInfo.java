@@ -1,35 +1,62 @@
 package net.bitpot.railways.models;
 
-import com.intellij.openapi.module.Module;
+import com.intellij.util.concurrency.annotations.RequiresReadLock;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.classes.RClass;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.methods.RMethod;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.methods.Visibility;
 
 import javax.swing.*;
-import java.util.Objects;
+
 
 /**
  * Contains information about controller action.
+ * <p>
+ * Everything that requires reading of Ruby code is collected in {@link #update}, which is called in
+ * background. Other methods return collected values, so they can be used for painting in UI thread,
+ * where the code cannot be read.
  */
 public class RailsActionInfo {
 
-    // Class which is referenced by route action, it might not have
-    // implementation of the method, as the method can be inherited.
-    private RClass psiClass = null;
-
-    // Route action method.
-    private RMethod psiMethod = null;
-
-
-    public RClass getPsiClass() {
-        return psiClass;
+    /**
+     * @param psiClass Class which is referenced by route action, it might not have implementation
+     *                 of the method, as the method can be inherited.
+     * @param className Qualified name of the class.
+     * @param psiMethod Route action method.
+     * @param visibility Visibility of the method.
+     */
+    private record Data(@Nullable RClass psiClass, @Nullable String className,
+                        @Nullable RMethod psiMethod, @Nullable Visibility visibility) {
+        static final Data EMPTY = new Data(null, null, null, null);
     }
 
+    // Is written in background and read in UI thread, so all values are replaced at once.
+    @NotNull
+    private volatile Data data = Data.EMPTY;
+
+
+    @Nullable
+    public RClass getPsiClass() {
+        return data.psiClass;
+    }
+
+
+    /**
+     * Returns qualified name of the class, or null if the class is not found.
+     */
+    @Nullable
+    public String getClassName() {
+        return data.className;
+    }
+
+
+    @Nullable
     public RMethod getPsiMethod() {
-        return psiMethod;
+        return data.psiMethod;
     }
 
 
@@ -49,32 +76,28 @@ public class RailsActionInfo {
     }
 
 
+    @Nullable
     public Visibility getMethodVisibility() {
-        if (getPsiMethod() == null)
-            return null;
-
-        return psiMethod.getVisibility();
+        return data.visibility;
     }
 
-
-    public void update(Module module, String controllerName, String actionName) {
-        RailsApp app = RailsApp.fromModule(module);
-        update(app, controllerName, actionName);
-    }
 
     // TODO: cache found classes and methods to reuse found values.
+    @RequiresReadLock
     public void update(RailsApp app, String controllerShortName, String actionName) {
         if ((app == null) || controllerShortName.isEmpty()) {
-            psiMethod = null;
-            psiClass = null;
+            data = Data.EMPTY;
             return;
         }
+
+        RClass psiClass = data.psiClass;
+        RMethod psiMethod = data.psiMethod;
 
         String qualifiedName =
                 RailwaysPsiUtils.getControllerClassNameByShortName(controllerShortName);
 
         if (psiClass != null && (!psiClass.isValid() ||
-                !Objects.equals(psiClass.getFQN().getFullPath(), qualifiedName))) {
+                !qualifiedName.equalsIgnoreCase(RailwaysPsiUtils.getQualifiedName(psiClass)))) {
             psiMethod = null;
             psiClass = null;
         }
@@ -96,6 +119,9 @@ public class RailsActionInfo {
                     psiMethod = null;
             }
         }
+
+        data = new Data(psiClass, psiClass == null ? null : RailwaysPsiUtils.getQualifiedName(psiClass),
+                psiMethod, psiMethod == null ? null : psiMethod.getVisibility());
     }
 
 }

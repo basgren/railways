@@ -110,7 +110,7 @@ public class RoutesTable extends JBTable implements UiDataProvider {
             ActionManager actMgr = ActionManager.getInstance();
             ActionGroup group = (ActionGroup) ActionManager.getInstance().getAction("railways.PopupMenu");
 
-            ActionPopupMenu popupMenu = actMgr.createActionPopupMenu(ActionPlaces.UNKNOWN, group);
+            ActionPopupMenu popupMenu = actMgr.createActionPopupMenu("RailwaysPopupMenu", group);
             popupMenu.getComponent().show(comp, x, y);
         }
     }

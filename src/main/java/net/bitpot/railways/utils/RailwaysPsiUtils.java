@@ -1,13 +1,20 @@
 package net.bitpot.railways.utils;
 
+import com.intellij.openapi.application.ModalityState;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
+import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.stubs.StubIndex;
 import com.intellij.psi.util.PsiElementFilter;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.util.concurrency.AppExecutorUtil;
+import net.bitpot.railways.routesView.RoutesView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
@@ -25,6 +32,7 @@ import org.jetbrains.plugins.ruby.ruby.lang.psi.methodCall.RCall;
 import org.jetbrains.plugins.ruby.utils.NamingConventions;
 
 import java.util.Collection;
+import java.util.function.Supplier;
 
 /**
  * Class that contains helper methods for working with PSI elements.
@@ -116,8 +124,7 @@ public class RailwaysPsiUtils {
         Collection<RElementWithFQN> items = findClassesAndModules(className, project);
 
         for (RElementWithFQN item: items) {
-            // Use the FQN from the interface - getFQN() returns an FQN object
-            String name = item.getFQN().toString();
+            String name = getQualifiedName(item);
 
             // Perform case insensitive comparison to avoid mess with acronyms.
             if (qualifiedName.equalsIgnoreCase(name))
@@ -125,6 +132,19 @@ public class RailwaysPsiUtils {
         }
 
         return null;
+    }
+
+
+    /**
+     * Returns full name of a class or a module, including the modules it is declared in. Note that
+     * RElementWithFQN.getFQN() returns the name as it is written in the declaration.
+     *
+     * @param element Class or module.
+     * @return Full name, ex. "Devise::SessionsController"
+     */
+    @NotNull
+    public static String getQualifiedName(@NotNull RElementWithFQN element) {
+        return element.getFQNWithNesting().getFullPath();
     }
 
 
@@ -143,6 +163,34 @@ public class RailwaysPsiUtils {
 
         return StubIndex.getElements(RubyClassModuleNameIndex.KEY,
                 name, project, scope, RElementWithFQN.class);
+    }
+
+
+    /**
+     * Finds an element in background and opens it in the editor. Does nothing while the project is
+     * being indexed, as the element cannot be found at that time.
+     *
+     * @param project Current project.
+     * @param requestFocus True if the editor should be focused.
+     * @param finder Returns an element to open or null. It is called in a read action and can be
+     *               called several times.
+     */
+    public static void navigateInBackground(@NotNull Project project, boolean requestFocus,
+                                            @NotNull Supplier<? extends PsiElement> finder) {
+        ReadAction.nonBlocking(() -> {
+                    PsiElement element = DumbService.isDumb(project) ? null : finder.get();
+                    PsiFile file = element == null ? null : element.getContainingFile();
+                    if (file == null || file.getVirtualFile() == null)
+                        return null;
+
+                    return new OpenFileDescriptor(project, file.getVirtualFile(), element.getTextOffset());
+                })
+                .expireWith(RoutesView.getInstance(project))
+                .finishOnUiThread(ModalityState.defaultModalityState(), descriptor -> {
+                    if (descriptor != null)
+                        descriptor.navigate(requestFocus);
+                })
+                .submit(AppExecutorUtil.getAppExecutorService());
     }
 
 
@@ -215,7 +263,7 @@ public class RailwaysPsiUtils {
                 System.out.println(elem.getClass().getName() + " --> Name: " + ((PsiNamedElement)elem).getName());
 
                 if (elem instanceof RElementWithFQN)
-                    System.out.println(" ----- Class qualified name: " + ((RElementWithFQN)elem).getFQN().toString());
+                    System.out.println(" ----- Class qualified name: " + getQualifiedName((RElementWithFQN)elem));
 
             } else
                 System.out.println(elem.getClass().getName() + " --> No name");

@@ -318,7 +318,7 @@ public class MainPanel {
         ActionGroup actionGroup = (ActionGroup) am.getAction("railways.MainToolbar");
 
         // Create railways toolbar.
-        ActionToolbar toolbar = am.createActionToolbar(ActionPlaces.UNKNOWN, actionGroup, true);
+        ActionToolbar toolbar = am.createActionToolbar("RailwaysToolbar", actionGroup, true);
 
         toolbar.setTargetComponent(actionsPanel);
         actionsPanel.add(toolbar.getComponent(), BorderLayout.CENTER);
@@ -426,7 +426,12 @@ public class MainPanel {
 
     public void refresh() {
         // Use fireTableRowsUpdated to avoid full tree refresh and to keep selection.
-        myTableModel.fireTableRowsUpdated(0, myTableModel.getRowCount() - 1);
+        if (myTableModel.getRowCount() > 0)
+            myTableModel.fireTableRowsUpdated(0, myTableModel.getRowCount() - 1);
+
+        // Icon and title of the selected route could have changed too.
+        if (currentRoute != null)
+            showRouteInfo(currentRoute);
     }
 
     public RoutesFilter getRouteFilter() {
