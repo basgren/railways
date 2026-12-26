@@ -1,0 +1,66 @@
+package net.bitpot.railways;
+
+import com.intellij.openapi.actionSystem.ActionManager;
+import com.intellij.openapi.application.WriteAction;
+import com.intellij.openapi.module.Module;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.toolWindow.ToolWindowHeadlessManagerImpl;
+import net.bitpot.railways.gui.RailwaysIcons;
+import net.bitpot.railways.gui.RailwaysSettingsForm;
+import net.bitpot.railways.routesView.RoutesView;
+import net.bitpot.railways.routesView.RoutesViewToolWindowFactory;
+import net.bitpot.railways.utils.RailwaysUtils;
+import org.jetbrains.plugins.ruby.rails.facet.RailsFacetUtil;
+
+/**
+ * Checks parts of the plugin that depend on the running IDE and the Ruby plugin. API that still
+ * exists but doesn't work anymore cannot be detected by the compiler or Plugin Verifier.
+ */
+public class RailwaysPlatformTest extends BasePlatformTestCase {
+
+    public void testActionsAreRegistered() {
+        for (String id : new String[]{"railways.UpdateRoutesList", "railways.gotoRouteAction",
+                "railways.settingsAction", "railways.hideMountedRoutes", "railways.copyRouteName",
+                "railways.copyRoutePath", "railways.copyFullRoutePath", "railways.MainToolbar",
+                "railways.PopupMenu"})
+            assertNotNull(id, ActionManager.getInstance().getAction(id));
+    }
+
+
+    public void testIconsAreLoaded() {
+        assertTrue(RailwaysIcons.UPDATE.getIconWidth() > 1);
+        assertTrue(RailwaysIcons.SUSPEND.getIconWidth() > 1);
+        assertTrue(RailwaysIcons.RAKE.getIconWidth() > 1);
+        assertTrue(RailwaysIcons.NODE_ROUTE_ACTION.getIconWidth() > 1);
+        assertTrue(RailwaysIcons.HTTP_METHOD_GET.getIconWidth() > 1);
+    }
+
+
+    public void testSettingsFormIsCreated() {
+        assertNotNull(new RailwaysSettingsForm(getModule()).rootPanel());
+    }
+
+
+    public void testToolWindowBecomesAvailableWhenRailsIsDetectedLater() throws Exception {
+        Module module = getModule();
+        RoutesViewToolWindowFactory factory = new RoutesViewToolWindowFactory();
+
+        assertFalse(RailwaysUtils.hasRailsModules(getProject()));
+        assertFalse(factory.shouldBeAvailable(getProject()));
+
+        // Tool window content created before Rails is detected has no panes.
+        factory.createToolWindowContent(getProject(),
+                new ToolWindowHeadlessManagerImpl.MockToolWindow(getProject()));
+        assertNull(RoutesView.getInstance(getProject()).getCurrentRoutesManager());
+
+        VirtualFile root = myFixture.getTempDirFixture().findOrCreateDir(".");
+        WriteAction.runAndWait(() -> RailsFacetUtil.configureRailsFacet(root, module));
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+
+        assertTrue(RailwaysUtils.hasRailsModules(getProject()));
+        assertTrue(factory.shouldBeAvailable(getProject()));
+        assertNotNull(RoutesView.getInstance(getProject()).getCurrentRoutesManager());
+    }
+}

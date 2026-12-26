@@ -133,9 +133,11 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
 
 
         // Open tab that was active in previous IDE session
-        Content savedContent = myContentManager.getContent(myState.selectedTabId);
-        if (savedContent != null)
-            myContentManager.setSelectedContent(savedContent);
+        if (myState.selectedTabId < myContentManager.getContentCount()) {
+            Content savedContent = myContentManager.getContent(myState.selectedTabId);
+            if (savedContent != null)
+                myContentManager.setSelectedContent(savedContent);
+        }
 
         mainPanel.getRouteFilter().setMountedRoutesVisible(!myState.hideMountedRoutes);
 
@@ -244,12 +246,37 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
+    /**
+     * Makes the tool window available if the project has Rails modules and adds panes for
+     * the modules that don't have them yet. Should be called from EDT.
+     *
+     * @param project Project which Rails modules should be synchronized.
+     */
+    public static void syncRailsModules(@NotNull Project project) {
+        if (!RailwaysUtils.hasRailsModules(project))
+            return;
+
+        ToolWindow toolWindow = ToolWindowManager.getInstance(project).getToolWindow("Routes");
+        if (toolWindow != null)
+            toolWindow.setAvailable(true);
+
+        RoutesView routesView = getInstance(project);
+        for (Module module : ModuleManager.getInstance(project).getModules())
+            routesView.addModulePane(module);
+    }
+
+
     public void addModulePane(Module module) {
         // Skip if RoutesView is not initialized or if added module is not
         // Rails application.
         RailsApp railsApp = RailsApp.fromModule(module);
         if ((myContentManager == null) || railsApp == null)
             return;
+
+        // Skip if the module already has a pane.
+        for (RoutesViewPane pane : myPanes)
+            if (pane.getModule() == module)
+                return;
 
         // Register content, so we'll have a combo-box instead tool window
         // title, and each item will represent a module.
@@ -321,10 +348,13 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
     private boolean isLiveHighlightingEnabled() {
-        return currentPane.getRoutesManager().getState().liveActionHighlighting;
+        return currentPane != null && currentPane.getRoutesManager().getState().liveActionHighlighting;
     }
 
     private void refreshRouteActionsStatus() {
+        if (currentPane == null)
+            return;
+
         RoutesManager rm = currentPane.getRoutesManager();
         RouteList routes = rm.getRouteList();
         if (rm.isUpdating() || routes.size() == 0 || !isLiveHighlightingEnabled())

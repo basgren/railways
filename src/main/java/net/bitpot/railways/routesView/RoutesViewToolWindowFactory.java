@@ -14,7 +14,7 @@ public class RoutesViewToolWindowFactory implements ToolWindowFactory {
     }
 
     @Override
-    public boolean isApplicable(@NotNull Project project) {
+    public boolean shouldBeAvailable(@NotNull Project project) {
         return RailwaysUtils.hasRailsModules(project);
     }
 }
