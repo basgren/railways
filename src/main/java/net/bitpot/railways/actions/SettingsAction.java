@@ -1,8 +1,8 @@
 package net.bitpot.railways.actions;
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
-import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import net.bitpot.railways.gui.RailwaysSettingsDialog;
@@ -20,13 +20,28 @@ public class SettingsAction extends AnAction implements DumbAware {
      */
     @Override
     public void actionPerformed(@NotNull AnActionEvent e) {
-        Project project = e.getData(CommonDataKeys.PROJECT);
+        Project project = e.getProject();
+        if (project == null)
+            return;
 
         RoutesManager rm = RoutesView.getInstance(project).getCurrentRoutesManager();
         if (rm == null)
             return;
 
         RailwaysSettingsDialog.configure(rm.getModule());
+    }
+
+
+    @NotNull
+    @Override
+    public ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.BGT;
+    }
+
+
+    @Override
+    public void update(@NotNull AnActionEvent e) {
+        e.getPresentation().setEnabled(e.getProject() != null);
     }
 
 

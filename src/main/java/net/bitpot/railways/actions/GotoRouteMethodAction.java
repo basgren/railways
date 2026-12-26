@@ -59,9 +59,6 @@ public class GotoRouteMethodAction extends GotoActionBase {
     @Override
     public void update(@NotNull AnActionEvent event) {
         Project project = event.getProject();
-        if (project == null)
-            return;
-
-        event.getPresentation().setEnabled(RailwaysUtils.hasRailsModules(project));
+        event.getPresentation().setEnabled(project != null && RailwaysUtils.hasRailsModules(project));
     }
 }

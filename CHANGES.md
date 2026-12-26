@@ -14,6 +14,7 @@ Railways - Change Notes
 * Fix endless search of an action if a controller is inherited from itself
 * Fix "Hide Mounted Routes" option and selected module not being restored after IDE restart
 * Fix closed projects being kept in memory
+* Fix copy actions being enabled outside of the Routes panel
 * Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
 * Replace deprecated and removed IDE and Ruby plugin API

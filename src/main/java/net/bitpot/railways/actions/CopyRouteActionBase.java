@@ -6,6 +6,8 @@ import com.intellij.openapi.actionSystem.*;
 import net.bitpot.railways.gui.RoutesCopyProvider;
 import net.bitpot.railways.models.Route;
 
+import java.util.Arrays;
+
 /**
  * Provides functionality to copy route data from selected items. Requires
  * data context to implement DataProvider interface and provide data for
@@ -24,7 +26,16 @@ public abstract class CopyRouteActionBase extends AnAction {
     public void actionPerformed(AnActionEvent anActionEvent) {
         DataContext ctx = anActionEvent.getDataContext();
 
-        Route[] routes = (Route[])PlatformDataKeys.SELECTED_ITEMS.getData(ctx);
+        // Other components of the IDE provide items of other types.
+        Object[] items = PlatformDataKeys.SELECTED_ITEMS.getData(ctx);
+        if (items == null)
+            return;
+
+        Route[] routes = Arrays.stream(items)
+                .filter(Route.class::isInstance)
+                .toArray(Route[]::new);
+        if (routes.length == 0)
+            return;
 
         CopyProvider provider = new RoutesCopyProvider(routes) {
             @Override
@@ -50,9 +61,9 @@ public abstract class CopyRouteActionBase extends AnAction {
 
         // Selected item is faster than building selected route list every time,
         // so we'll use it to check whether anything is selected.
-        Object selectedRoute = PlatformDataKeys.SELECTED_ITEM.getData(dataContext);
+        Object selectedItem = PlatformDataKeys.SELECTED_ITEM.getData(dataContext);
 
-        presentation.setEnabled(selectedRoute != null);
+        presentation.setEnabled(selectedItem instanceof Route);
         presentation.setVisible(true);
     }
 }

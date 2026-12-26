@@ -86,8 +86,9 @@ public class UpdateRoutesListAction extends AnAction implements DumbAware {
     @Override
     public void update(@NotNull AnActionEvent e) {
         Project project = e.getProject();
-        if (project == null) return;
+        e.getPresentation().setEnabled(project != null);
 
-        updatePresentation(project, e.getPresentation());
+        if (project != null)
+            updatePresentation(project, e.getPresentation());
     }
 }
