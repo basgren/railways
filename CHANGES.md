@@ -1,6 +1,18 @@
 Railways - Change Notes
 =======================
 
+### 0.9.0 (unreleased)
+
+* Add support of IDE version 2026.3 and later. Earlier IDE versions are not supported by this release
+* Support RubyMine and IntelliJ IDEA (with the Ruby plugin) by a single plugin. It replaces
+  the separate "Railways for IDEA" plugin, which should be uninstalled
+* Fix Routes panel not being shown when Rails is detected after the project is opened, or when
+  several projects are opened (#54, #55)
+* Fix exception on loading built-in icons
+* Replace deprecated and removed IDE and Ruby plugin API
+* Migrate build from Ant to Gradle (@mp3063)
+
+
 ### 0.8.17 (2021-01-17)
 
 * Fix crash on loading routes in Rails 6 application

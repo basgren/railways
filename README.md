@@ -1,6 +1,6 @@
 # Railways
 
-Railways is a plugin for RubyMine that provides a convenient way to navigate between route actions.
+Railways is a plugin for RubyMine and IntelliJ IDEA that provides a convenient way to navigate between route actions.
 
 ## Features
 
@@ -10,29 +10,33 @@ Railways is a plugin for RubyMine that provides a convenient way to navigate bet
 
 ## Compatibility
 
-* **RubyMine:** 2024.1 - 2025.3
-* **Java:** 17+
+* **RubyMine:** 2026.3 and later
+* **IntelliJ IDEA:** 2026.3 and later, with an Ultimate subscription and the
+  [Ruby plugin](https://plugins.jetbrains.com/plugin/1293-ruby) installed
+
+The separate "Railways for IDEA" plugin is discontinued: this plugin works in both IDEs. Uninstall
+"Railways for IDEA" before installing Railways, as they cannot be enabled at the same time.
 
 ## Installation
 
-### From JetBrains Marketplace (Coming Soon)
+### From JetBrains Marketplace
 
-1. Open RubyMine
+1. Open RubyMine or IntelliJ IDEA
 2. Go to **Settings → Plugins → Marketplace**
-3. Search for "Railways"
+3. Search for [Railways](https://plugins.jetbrains.com/plugin/7110-railways)
 4. Click **Install**
 
 ### Manual Installation
 
 1. Download the latest release from [Releases](https://github.com/basgren/railways/releases)
-2. Open RubyMine
+2. Open RubyMine or IntelliJ IDEA
 3. Go to **Settings → Plugins → ⚙️ → Install Plugin from Disk...**
 4. Select the downloaded `.zip` file
-5. Restart RubyMine
+5. Restart the IDE if asked
 
 ## Usage
 
-1. Open a Ruby on Rails project in RubyMine
+1. Open a Ruby on Rails project
 2. Open the **Routes** tool window (usually on the right side panel)
 3. Click the refresh button to load routes from your application
 4. Use the search field to filter routes by path, controller/action, or route name
@@ -43,8 +47,8 @@ Railways is a plugin for RubyMine that provides a convenient way to navigate bet
 
 ### Prerequisites
 
-* JDK 17+
-* IntelliJ IDEA (Community or Ultimate)
+* JDK 17+ to run Gradle. JDK 25, which is used to compile the plugin, is downloaded automatically
+* IntelliJ IDEA
 
 ### Setup
 
@@ -80,22 +84,24 @@ This will launch a sandboxed RubyMine instance with the plugin installed.
 ./gradlew test
 ```
 
+### Verifying compatibility
+
+```bash
+./gradlew verifyPlugin
+```
+
+Runs JetBrains Plugin Verifier against RubyMine and IntelliJ IDEA. To use installed IDEs instead of
+downloading them, pass their paths: `-PverifierIdePaths="<path>;<path>"`.
+
 ## Version History
 
-### 0.9.0
-* Migrate to Gradle build system with IntelliJ Platform Gradle Plugin 2.x
-* Add compatibility with RubyMine 2024.1 - 2025.3
-* Fix Ruby plugin API changes (RubyProjectAndLibrariesScope, getQualifiedName)
-* Replace deprecated ServiceManager API
-
-### 0.8.17 and earlier
-See [CHANGES.md](CHANGES.md) for full version history.
+See [CHANGES.md](CHANGES.md).
 
 ## Credits
 
 Created by [Basil Gren](https://github.com/basgren/railways).
 
-0.9.0 modernization by [Srdjan Sin Jovanovic](https://github.com/mp3063).
+Migration to Gradle by [Srdjan Sin Jovanovic](https://github.com/mp3063).
 
 ## License
 
