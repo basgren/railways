@@ -1,9 +1,12 @@
 package net.bitpot.railways.gui;
 
 import com.intellij.icons.AllIcons;
+import com.intellij.ide.CommonActionsManager;
+import com.intellij.ide.TreeExpander;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.ActionToolbar;
+import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.DefaultActionGroup;
 import com.intellij.openapi.actionSystem.IdeActions;
 import com.intellij.openapi.application.ApplicationManager;
@@ -24,6 +27,7 @@ import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.ProgressBarLoadingDecorator;
 import com.intellij.ui.components.SearchFieldWithExtension;
+import com.intellij.ui.table.JBTable;
 import com.intellij.util.ui.JBDimension;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.NamedColorUtil;
@@ -34,9 +38,11 @@ import net.bitpot.railways.models.RouteKey;
 import net.bitpot.railways.models.RouteList;
 import net.bitpot.railways.models.RouteTableModel;
 import net.bitpot.railways.models.RoutesFilter;
+import net.bitpot.railways.models.tree.RouteTreeNode;
 import net.bitpot.railways.routesView.PanelState;
 import net.bitpot.railways.routesView.RoutesManager;
 import net.bitpot.railways.routesView.RoutesView;
+import net.bitpot.railways.routesView.RoutesView.ViewMode;
 import net.bitpot.railways.routesView.RoutesViewPane;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
@@ -102,8 +108,15 @@ public class MainPanel {
     // Thin strip above the routes, the same as in the Git log.
     private final ProgressBarLoadingDecorator progress;
 
+    private final JPanel tablePanel = new JPanel(new CardLayout());
+    private final RoutesTreeTable routesTree;
     private final RouteColumnsController tableColumns;
 
+    private final TreeExpander treeExpander;
+    private final AnAction expandAllAction;
+    private final AnAction collapseAllAction;
+
+    private ViewMode viewMode = ViewMode.LIST;
     private RoutesView.State settings = new RoutesView.State();
 
     @Nullable private ActionToolbar toolbar;
@@ -125,19 +138,25 @@ public class MainPanel {
     public MainPanel(@NotNull Project project, @NotNull Disposable parentDisposable) {
         this.project = project;
 
-        JPanel tablePanel = new JPanel(new BorderLayout());
         progress = new ProgressBarLoadingDecorator(tablePanel, parentDisposable, 0);
         progress.setLoadingText("");
 
         routesTable.setModel(tableModel);
         routesTable.setDefaultRenderer(Route.class, new RouteCellRenderer(filter));
         routesTable.setDefaultRenderer(Object.class, new FilterHighlightRenderer(filter));
-        tableColumns = new RouteColumnsController(routesTable, () -> settings);
+        tableColumns = new RouteColumnsController(routesTable, false, () -> settings);
+        routesTree = new RoutesTreeTable(filter, () -> settings);
+
+        treeExpander = new RoutesTreeExpander();
+        expandAllAction = CommonActionsManager.getInstance().createExpandAllAction(treeExpander, rootPanel);
+        collapseAllAction = CommonActionsManager.getInstance().createCollapseAllAction(treeExpander, rootPanel);
 
         tablePanel.setOpaque(false);
-        tablePanel.add(ScrollPaneFactory.createScrollPane(routesTable, true), BorderLayout.CENTER);
+        for (RoutesComponent component : getComponents()) {
+            tablePanel.add(ScrollPaneFactory.createScrollPane(component.getTable(), true), getCard(component));
+            initComponent(component);
+        }
 
-        initTable();
         initFilterField();
         initErrorPanel();
         initRoutesPanel();
@@ -155,20 +174,38 @@ public class MainPanel {
     }
 
 
-    private void initTable() {
-        routesTable.addMouseListener(new MouseAdapter() {
+    private List<RoutesComponent> getComponents() {
+        return List.of(routesTable, routesTree);
+    }
+
+
+    @NotNull
+    private RoutesComponent getCurrentComponent() {
+        return viewMode == ViewMode.TREE ? routesTree : routesTable;
+    }
+
+
+    private String getCard(RoutesComponent component) {
+        return (component == routesTree ? ViewMode.TREE : ViewMode.LIST).name();
+    }
+
+
+    private void initComponent(RoutesComponent component) {
+        JBTable table = component.getTable();
+
+        table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e))
-                    routesTable.open(routesTable.rowAtPoint(e.getPoint()));
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e) && component.isRouteClicked(e))
+                    component.open(table.rowAtPoint(e.getPoint()));
             }
         });
 
-        routesTable.addKeyListener(new KeyAdapter() {
+        table.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    routesTable.open(routesTable.getSelectedRow());
+                    component.open(table.getSelectedRow());
                     e.consume();
                 }
             }
@@ -187,8 +224,8 @@ public class MainPanel {
             }
         });
 
-        routesTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting())
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && component == getCurrentComponent())
                 updateDetails();
         });
     }
@@ -218,16 +255,18 @@ public class MainPanel {
         filterField.addKeyboardListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_DOWN && routesTable.getRowCount() > 0) {
-                    if (routesTable.getSelectedRow() < 0)
-                        routesTable.setRowSelectionInterval(0, 0);
+                JBTable table = getCurrentComponent().getTable();
 
-                    routesTable.requestFocusInWindow();
+                if (e.getKeyCode() == KeyEvent.VK_DOWN && table.getRowCount() > 0) {
+                    if (table.getSelectedRow() < 0)
+                        table.setRowSelectionInterval(0, 0);
+
+                    table.requestFocusInWindow();
                     e.consume();
                 } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
                     // It's also added by the field itself when the focus is lost.
                     filterField.addCurrentTextToHistory();
-                    routesTable.open(routesTable.getSelectedRow());
+                    getCurrentComponent().open(table.getSelectedRow());
                     e.consume();
                 }
             }
@@ -236,6 +275,10 @@ public class MainPanel {
 
 
     private void onFilterChanged() {
+        // The tree is updated only when it's shown.
+        if (viewMode == ViewMode.TREE)
+            routesTree.update();
+
         // The first found route can be opened at once by Enter.
         if (filter.isActive() && routesTable.getSelectedRow() < 0 && routesTable.getRowCount() > 0)
             routesTable.setRowSelectionInterval(0, 0);
@@ -367,6 +410,13 @@ public class MainPanel {
         for (String id : groupIds) {
             group.addSeparator();
             group.add(actionManager.getAction(id));
+
+            // They are visible only if the tree is shown.
+            if (id.equals("railways.MainToolbar")) {
+                group.addSeparator();
+                group.add(expandAllAction);
+                group.add(collapseAllAction);
+            }
         }
 
         ActionToolbar result = actionManager.createActionToolbar(TOOLBAR_PLACE, group, isHorizontal);
@@ -383,6 +433,34 @@ public class MainPanel {
         this.settings = settings;
         updateColumns();
         updateSorting();
+        setViewMode(settings.viewMode);
+    }
+
+
+    /**
+     * Shows routes as a list or as a tree. The same route stays selected.
+     */
+    public void setViewMode(@NotNull ViewMode newMode) {
+        if (viewMode == newMode)
+            return;
+
+        RoutesComponent previous = getCurrentComponent();
+        List<Route> selected = previous.getSelectedRoutes();
+        boolean isFocused = previous.getTable().isFocusOwner();
+
+        viewMode = newMode;
+        if (viewMode == ViewMode.TREE && routes != null)
+            routesTree.setRoutes(routes, routesOwner);
+
+        RoutesComponent current = getCurrentComponent();
+        ((CardLayout) tablePanel.getLayout()).show(tablePanel, getCard(current));
+        if (selected.size() == 1)
+            current.selectRoute(RouteKey.of(selected.get(0)));
+        if (isFocused)
+            current.getTable().requestFocusInWindow();
+
+        updateDetails();
+        updateToolbars();
     }
 
 
@@ -391,6 +469,7 @@ public class MainPanel {
      */
     public void updateColumns() {
         tableColumns.update();
+        routesTree.updateColumns();
     }
 
 
@@ -399,6 +478,10 @@ public class MainPanel {
      */
     public void updateSorting() {
         tableModel.setAlphabetical(settings.listAlphabetical);
+
+        // Otherwise the tree is built when it's shown.
+        if (viewMode == ViewMode.TREE)
+            routesTree.update();
     }
 
 
@@ -442,17 +525,20 @@ public class MainPanel {
         RouteKey selected = null;
         if (owner != routesOwner) {
             // Every module has its own selected route.
-            List<Route> previous = routesTable.getSelectedRoutes();
+            RoutesComponent current = getCurrentComponent();
+            List<Route> previous = current.getSelectedRoutes();
             selectedRoutes.put(routesOwner, previous.size() == 1 ? RouteKey.of(previous.get(0)) : null);
             selected = selectedRoutes.get(owner);
-            routesTable.clearSelection();
+            current.getTable().clearSelection();
         }
 
         routes = newRoutes;
         routesOwner = owner;
         tableModel.setRoutes(newRoutes);
+        if (viewMode == ViewMode.TREE)
+            routesTree.setRoutes(newRoutes, owner);
         if (selected != null)
-            routesTable.selectRoute(selected);
+            getCurrentComponent().selectRoute(selected);
 
         updateDetails();
         updateMessages();
@@ -525,13 +611,24 @@ public class MainPanel {
         if (tableModel.getRowCount() > 0)
             tableModel.fireTableRowsUpdated(0, tableModel.getRowCount() - 1);
 
+        routesTree.repaint();
+
         // Icon and title of the selected route could have changed too.
         updateDetails();
     }
 
 
     private void updateDetails() {
-        List<Route> selected = routesTable.getSelectedRoutes();
+        RouteTreeNode node = viewMode == ViewMode.TREE ? routesTree.getSelectedNode() : null;
+
+        if (node != null && node.getRoute() == null)
+            detailsPanel.showGroup(node.getPath(), routesTree.getVisibleRouteCount(node));
+        else
+            showSelectedRoutes(getCurrentComponent().getSelectedRoutes());
+    }
+
+
+    private void showSelectedRoutes(List<Route> selected) {
         // The list can be sorted, so the order is taken from the original one.
         int order = selected.size() == 1 && routes != null ? routes.indexOf(selected.get(0)) + 1 : 0;
         detailsPanel.showRoutes(selected, order);
@@ -566,8 +663,10 @@ public class MainPanel {
      * Updates the message that is shown if the table is empty.
      */
     private void updateEmptyText() {
-        fillEmptyText(routesTable.getEmptyText());
-        routesTable.repaint();
+        for (RoutesComponent component : getComponents()) {
+            fillEmptyText(component.getTable().getEmptyText());
+            component.getTable().repaint();
+        }
     }
 
 
@@ -665,5 +764,38 @@ public class MainPanel {
     private void clearFilter() {
         filterField.setText("");
         filter.clear();
+    }
+
+
+    private class RoutesTreeExpander implements TreeExpander {
+        @Override
+        public void expandAll() {
+            routesTree.expandAll();
+        }
+
+        @Override
+        public boolean canExpand() {
+            return viewMode == ViewMode.TREE;
+        }
+
+        @Override
+        public void collapseAll() {
+            routesTree.collapseAll();
+        }
+
+        @Override
+        public boolean canCollapse() {
+            return viewMode == ViewMode.TREE;
+        }
+
+        @Override
+        public boolean isExpandAllVisible() {
+            return viewMode == ViewMode.TREE;
+        }
+
+        @Override
+        public boolean isCollapseAllVisible() {
+            return viewMode == ViewMode.TREE;
+        }
     }
 }

@@ -37,9 +37,11 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
                 "railways.settingsAction", "railways.copyRouteName",
                 "railways.copyRoutePath", "railways.copyFullRoutePath", "railways.MainToolbar",
                 "railways.PopupMenu", "railways.ViewToolbar", "railways.showDetails",
-                "railways.viewOptions", "railways.showNameColumn",
+                "railways.showList", "railways.showTree", "railways.viewOptions", "railways.showNameColumn",
                 "railways.showActionColumn", "railways.columnsMenu",
-                "railways.sortList", "railways.showEngineRoutes", "railways.goToAction"})
+                "railways.sortList", "railways.groupsFirst",
+                "railways.showOrderColumn", "railways.showEngineRoutes", "railways.goToAction",
+                "railways.showInOtherView"})
             assertNotNull(id, ActionManager.getInstance().getAction(id));
     }
 
@@ -67,8 +69,8 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
         ActionGroup group = (ActionGroup) ActionManager.getInstance().getAction("railways.viewOptions");
 
         assertTrue(group.isPopup());
-        assertEquals(List.of("Show", "Action Column", "Name Column", "Engine Routes",
-                        "Sort", "List Alphabetically"),
+        assertEquals(List.of("Show", "Action Column", "Name Column", "Order Column in Tree", "Engine Routes",
+                        "Sort", "List Alphabetically", "Groups First in Tree"),
                 Arrays.stream(group.getChildren(null)).map(action -> action instanceof Separator separator ?
                         separator.getText() : action.getTemplateText()).toList());
     }
@@ -92,7 +94,8 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
 
 
     public void testActionIconsFromPluginXmlAreLoaded() {
-        for (String id : new String[]{"railways.UpdateRoutesList", "railways.showDetails", "railways.viewOptions"}) {
+        for (String id : new String[]{"railways.UpdateRoutesList", "railways.showList",
+                "railways.showTree", "railways.showDetails", "railways.viewOptions"}) {
             Icon icon = ActionManager.getInstance().getAction(id).getTemplatePresentation().getIcon();
             assertNotNull(id, icon);
             assertEquals(id, 16, icon.getIconWidth());

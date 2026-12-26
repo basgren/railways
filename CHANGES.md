@@ -11,14 +11,18 @@ Important:
 
 New Routes panel:
 
+* Show routes as a tree grouped by parts of their paths (#8). The "#" column shows the order of routes in
+  `routes.rb`. The selected route can be shown in another view: see "Show in Tree" / "Show in List" in the
+  context menu
 * Rework layout of the Routes panel: the search field is wider, columns depend on the width of the
   panel, details of the selected route are compact and can be hidden
 * Filter routes by request method: select methods in the menu of the search field or type them before
   the text, ex. `POST /books`
 * Add history of searches to the search field
 * Open the first found route by Enter, start typing in the list to search
-* Sort the list of routes alphabetically: see "Sort" in the "View Options" menu
-* Columns of actions and names can be hidden in the "View Options" menu or in the context menu of
+* Sort the list of routes alphabetically, show groups first in the tree: see "Sort" in the "View Options"
+  menu
+* Columns of actions, names and orders can be hidden in the "View Options" menu or in the context menu of
   the table header
 * Replace "Hide Mounted Routes" button with "Engine Routes" option in the "View Options" menu
 * Keep the list of routes and the selected route while routes are being refreshed, or if they cannot be

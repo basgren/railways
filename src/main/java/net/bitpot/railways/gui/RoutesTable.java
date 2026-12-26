@@ -13,6 +13,7 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.TableModelEvent;
 import java.awt.*;
+import java.awt.event.MouseEvent;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +27,7 @@ import java.util.Set;
  * case when action is invoked in context of this component, we will be able to
  * pass our own data to the action handler.
  */
-public class RoutesTable extends JBTable implements UiDataProvider {
+public class RoutesTable extends JBTable implements UiDataProvider, RoutesComponent {
 
     private static final int MIN_ROW_HEIGHT = 28;
     private static final int ROW_PADDING = 10; // Sum of paddings above and below the text.
@@ -67,7 +68,7 @@ public class RoutesTable extends JBTable implements UiDataProvider {
     /**
      * Returns height of a row for the current font, scale and density of the IDE.
      */
-    private static int calculateRowHeight(@NotNull JTable table) {
+    static int calculateRowHeight(@NotNull JTable table) {
         int textHeight = table.getFontMetrics(table.getFont()).getHeight();
         int reduction = UISettings.getInstance().getCompactMode() ? COMPACT_MODE_REDUCTION : 0;
 
@@ -137,6 +138,14 @@ public class RoutesTable extends JBTable implements UiDataProvider {
 
 
     @NotNull
+    @Override
+    public JBTable getTable() {
+        return this;
+    }
+
+
+    @NotNull
+    @Override
     public List<Route> getSelectedRoutes() {
         RouteTableModel model = (RouteTableModel) getModel();
 
@@ -146,11 +155,7 @@ public class RoutesTable extends JBTable implements UiDataProvider {
     }
 
 
-    /**
-     * Selects the route and scrolls to it.
-     *
-     * @return False if the route is not found among the shown ones.
-     */
+    @Override
     public boolean selectRoute(@NotNull RouteKey key) {
         RouteTableModel model = (RouteTableModel) getModel();
 
@@ -165,13 +170,15 @@ public class RoutesTable extends JBTable implements UiDataProvider {
     }
 
 
-    /**
-     * Opens action of the route.
-     *
-     * @param row Index of the row, does nothing if there is no such row.
-     */
+    @Override
     public void open(int row) {
         if (row >= 0 && row < getRowCount())
             ((RouteTableModel) getModel()).getRoute(convertRowIndexToModel(row)).navigate(false);
+    }
+
+
+    @Override
+    public boolean isRouteClicked(@NotNull MouseEvent e) {
+        return rowAtPoint(e.getPoint()) >= 0;
     }
 }

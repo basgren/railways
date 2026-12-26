@@ -115,11 +115,11 @@ Also check that:
   field loses the focus;
 * columns are hidden one by one when the panel becomes narrower;
 * a right click on the header opens a menu of columns. If all of them are switched off, only paths are
-  shown;
+  shown. **Order Column** is offered only in the tree;
 * details of the selected route show its order after the path, ex. `#43` for `/blog/posts`. It's the same
-  in the sorted list;
-* **View Options → List Alphabetically** sorts the list: plain paths, then parameters, then
-  `/*unmatched`. The selected route stays selected;
+  in the sorted list and in the tree;
+* **View Options → List Alphabetically** sorts the list in the same way as the tree: plain paths, then
+  parameters, then `/*unmatched`. The selected route stays selected;
 * rows become lower when **Compact Mode** of the IDE is switched on;
 * the toolbar is on the left if the panel is at the bottom of the window;
 * the list stays visible while it's being refreshed, a thin line runs above it;
@@ -136,6 +136,22 @@ Also check that:
 * the panel appears by itself in a project without the `.idea` directory. Close the project and
   delete `test-apps/rails-8/.idea` to check it.
 
+### Tree
+
+Switch the panel to **Tree** and check that:
+
+* `/books` is a group with 13 routes. **GET** and **POST** are inside of it, before `/new` and `/search`;
+* every row with an arrow is a group: it has a number of routes and no action. Its own routes are the
+  first ones inside of it;
+* `/blog` contains `Blog::Engine` as **ANY**, then the root route of the engine as **GET**;
+* `/old-books` contains two redirects, **GET** and `/:id`;
+* `(/:locale)/about` is a single row after all plain paths, `/*unmatched` is the last one;
+* a double click opens a route and expands or collapses a group;
+* **View Options → Groups First in Tree** moves `/books` and other nodes with an arrow to the top;
+* the filter by `comments` shows gray parents of the found routes. Expanded nodes are the same as before
+  when the filter is cleared;
+* the selected route stays selected when the view is changed or routes are refreshed.
+
 ### Several modules
 
 Install the gems of the second application, if they are not installed yet:
@@ -150,7 +166,7 @@ Open `rails-8` in RubyMine, then select **File → Open…**, choose `test-apps/
 
 * the title of the **Routes** panel becomes a list of two modules;
 * `rails-8-shop` has 19 routes, none of them are from the first application;
-* every module remembers its selected route;
+* every module remembers its selected route and expanded nodes;
 * `/books` and `/concern-action` open `BooksController` and `ConcernActions` of the selected module, both
   applications have classes with these names;
 * `/missing-comments` opens `CommentsController` of the first application, as there is no other one;

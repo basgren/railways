@@ -2,6 +2,7 @@ package net.bitpot.railways.gui;
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.ui.SimpleColoredComponent;
+import com.intellij.util.ui.NamedColorUtil;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RoutesFilter;
@@ -13,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tests text of routes in the list.
+ * Tests text of routes in the list and in the tree.
  */
 public class RouteTextPainterTest extends BasePlatformTestCase {
 
@@ -110,6 +111,21 @@ public class RouteTextPainterTest extends BasePlatformTestCase {
     }
 
 
+    public void testParentOfFoundRoutesIsGray() {
+        filter.setFilterText("comments");
+
+        RouteTextPainter.appendLabel(cell, "/:book_id/comments", filter, true);
+        assertEquals("/:book_id/comments", getText());
+        assertEquals(List.of("comments"), getHighlighted());
+
+        cell.clear();
+        RouteTextPainter.appendLabel(cell, "/books", filter, true);
+        SimpleColoredComponent.ColoredIterator iterator = cell.iterator();
+        iterator.next();
+        assertEquals(NamedColorUtil.getInactiveTextColor(), iterator.getTextAttributes().getFgColor());
+    }
+
+
     private String getText() {
         return cell.getCharSequence(false).toString();
     }
@@ -122,7 +138,7 @@ public class RouteTextPainterTest extends BasePlatformTestCase {
             iterator.next();
             Color background = iterator.getTextAttributes().getBgColor();
             if (background != null) {
-                // Transparent components, ex. trees, paint only opaque background.
+                // Cells of the tree are transparent, so other backgrounds are not painted there.
                 assertTrue(iterator.getTextAttributes().isOpaque());
                 result.add(iterator.getFragment());
             }

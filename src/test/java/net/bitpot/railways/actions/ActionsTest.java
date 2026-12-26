@@ -13,8 +13,12 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.routes.SimpleRoute;
+import net.bitpot.railways.models.tree.RouteTreeBuilder;
+import net.bitpot.railways.models.tree.RouteTreeNode;
+import net.bitpot.railways.routesView.RoutesView;
 
 import java.awt.datatransfer.DataFlavor;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -60,6 +64,21 @@ public class ActionsTest extends BasePlatformTestCase {
     }
 
 
+    public void testOnlyPathOfGroupIsCopied() {
+        RouteTreeNode books = RouteTreeBuilder.build(List.of(
+                new SimpleRoute(getModule(), RequestMethods.GET, "/books/:book_id/comments(.:format)", "", "a", "a"),
+                new SimpleRoute(getModule(), RequestMethods.POST, "/books/:book_id/comments(.:format)", "", "a", "b")),
+                route -> true, false).getChildren().get(0);
+        DataContext context = createContext(books);
+
+        assertCopied("railways.copyRoutePath", context, "/books/:book_id/comments");
+        assertFalse(isEnabled("railways.copyRouteName", context));
+        assertFalse(isEnabled("railways.copyFullRoutePath", context));
+        assertFalse(isEnabled("railways.goToAction", context));
+        assertFalse(isEnabled("railways.showInOtherView", context));
+    }
+
+
     public void testGoToAction() {
         AtomicInteger openedCount = new AtomicInteger();
         Route route = new Route(getModule(), RequestMethods.GET, "/books", "books") {
@@ -81,6 +100,31 @@ public class ActionsTest extends BasePlatformTestCase {
         assertFalse("Two routes", isEnabled("railways.goToAction", createContext(route, route)));
         assertFalse("Nothing to open", isEnabled("railways.goToAction", createContext(createRoute("books"))));
         assertFalse("Not a route", isEnabled("railways.goToAction", createContext("Not a route")));
+    }
+
+
+    public void testShowInOtherView() {
+        String id = "railways.showInOtherView";
+        DataContext context = createContext(createRoute("books"));
+        RoutesView view = RoutesView.getInstance(getProject());
+        view.setViewMode(RoutesView.ViewMode.LIST);
+
+        assertEquals("Show in Tree", getText(id, context));
+        getAction(id).actionPerformed(createEvent(id, context));
+        assertEquals(RoutesView.ViewMode.TREE, view.getViewMode());
+
+        assertEquals("Show in List", getText(id, context));
+        getAction(id).actionPerformed(createEvent(id, context));
+        assertEquals(RoutesView.ViewMode.LIST, view.getViewMode());
+
+        assertFalse(isEnabled(id, createContext(createRoute("a"), createRoute("b"))));
+    }
+
+
+    private static String getText(String actionId, DataContext context) {
+        AnActionEvent event = createEvent(actionId, context);
+        getAction(actionId).update(event);
+        return event.getPresentation().getText();
     }
 
 
