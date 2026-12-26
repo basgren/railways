@@ -299,6 +299,40 @@ public class RailsRoutesParserTest
     }
 
     @Test
+    public void testParsingRackObject() {
+        Route actual = parser.parseLine("                  /cable                 " +
+                "#<ActionCable::Server::Base:0x000079c3 @config=#<ActionCable::Server::Configuration:0x00007b " +
+                "@log_tags=[], @cable={\"adapter\" => \"async\"}>, @mutex=#<Monitor:0x00007c>, @pubsub=nil>").get(0);
+
+        assertEquals(EngineRoute.class, actual.getClass());
+        assertEquals("/cable", actual.getPath());
+        assertEquals("ActionCable::Server::Base", actual.getQualifiedActionTitle());
+    }
+
+    @Test
+    public void testParsingLambdaOfPreviousRailsVersions() {
+        Route actual = parser.parseLine("     lambda GET    /lambda(.:format)      " +
+                "#<Proc:0x000055d5 /home/user/app/config/routes.rb:5 (lambda)>").get(0);
+
+        assertEquals(InlineHandlerRoute.class, actual.getClass());
+        assertEquals("Inline handler (Proc/Lambda)", actual.getQualifiedActionTitle());
+    }
+
+    @Test
+    public void testParsingEngineMountedToRoot() {
+        List<Route> routes = parser.parse("""
+                       Prefix Verb URI Pattern Controller#Action
+                         blog      /           Blog::Engine
+
+                Routes for Blog::Engine:
+                         root GET  /                 blog/posts#index
+                        posts GET  /posts(.:format)  blog/posts#index
+                """, null);
+
+        assertEquals(List.of("/", "/", "/posts(.:format)"), routes.stream().map(Route::getPath).toList());
+    }
+
+    @Test
     public void testParsingInvalidLines() {
         String line = "do bundle exec /home/user/.rvm/rubies/ruby-2.2.7/bin/ruby /home/user/test-app/bin/rake routes --trace ";
 

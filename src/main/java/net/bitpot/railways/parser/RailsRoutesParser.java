@@ -53,6 +53,10 @@ public class RailsRoutesParser extends AbstractRoutesParser {
 
     // Text which is shown by Rails instead of an action if a route is handled by a proc or a lambda.
     private static final String INLINE_HANDLER_PREFIX = "Inline handler";
+    private static final String INLINE_HANDLER_TITLE = "Inline handler (Proc/Lambda)";
+
+    // Objects are printed with all their values, ex. "#<ActionCable::Server::Base:0x00007f @config=...>".
+    private static final Pattern RACK_OBJECT_PATTERN = Pattern.compile("^#<([A-Z]\\w*(?:::[A-Z]\\w*)*)");
 
     private static final Pattern HEADER_LINE = Pattern.compile("^\\s*Prefix\\s+Verb");
     private static final Pattern ENGINE_ROUTES_HEADER_LINE = Pattern.compile("^Routes for ([a-zA-Z0-9:_]+):");
@@ -277,8 +281,16 @@ public class RailsRoutesParser extends AbstractRoutesParser {
         String inlineHandler = null; // null - when it's not a proc or a lambda
 
         Matcher redirectMatcher = REDIRECT_PATTERN.matcher(conditions);
+        Matcher objectMatcher = RACK_OBJECT_PATTERN.matcher(conditions);
         if (redirectMatcher.matches())
             redirectPath = getGroup(redirectMatcher, 1);
+        else if (objectMatcher.find()) {
+            String className = getGroup(objectMatcher, 1);
+            if (className.equals("Proc"))
+                inlineHandler = INLINE_HANDLER_TITLE;
+            else
+                engineClass = className;
+        }
         else if (conditions.startsWith(INLINE_HANDLER_PREFIX))
             inlineHandler = extractRouteRequirements(conditions);
         // Process new format of output: 'controller#action'
@@ -311,10 +323,11 @@ public class RailsRoutesParser extends AbstractRoutesParser {
 
         // Also fix path if this route belongs to some engine
         if (currentEngine != null) {
+            String rootPath = currentEngine.getRootPath();
             if (routePath.equals("/"))
-                routePath = currentEngine.getRootPath();
-            else
-                routePath = currentEngine.getRootPath() + routePath;
+                routePath = rootPath;
+            else if (!rootPath.equals("/"))
+                routePath = rootPath + routePath;
         }
 
 
