@@ -1,0 +1,4 @@
+           root GET          /                           clients#index
+        clients GET          /clients(.:format)          clients#index
+     new_client GET          /clients/new(.:format)      clients#new
+    edit_client GET          /clients/:id/edit(.:format) clients#edit

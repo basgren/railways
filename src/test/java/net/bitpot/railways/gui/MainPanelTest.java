@@ -26,6 +26,7 @@ import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.util.ui.UIUtil;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
+import net.bitpot.railways.models.RouteKey;
 import net.bitpot.railways.models.RouteList;
 import net.bitpot.railways.models.RouteTableModel;
 import net.bitpot.railways.parser.RailsRoutesParser;
@@ -425,12 +426,21 @@ public class MainPanelTest extends BasePlatformTestCase {
 
 
     /**
-     * The menu is opened by a right click on the header.
+     * The menu is opened by a right click on the header, the order is offered only in the tree.
      */
     public void testColumnsMenu() {
         assertEquals(List.of("Action Column", "Name Column"), getColumnsMenu());
-        assertTrue(Arrays.stream(getTable().getTableHeader().getMouseListeners())
-                .anyMatch(PopupHandler.class::isInstance));
+
+        RoutesView.getInstance(getProject()).setViewMode(RoutesView.ViewMode.TREE);
+        try {
+            assertEquals(List.of("Action Column", "Name Column", "Order Column"), getColumnsMenu());
+        } finally {
+            RoutesView.getInstance(getProject()).setViewMode(RoutesView.ViewMode.LIST);
+        }
+
+        for (JTable table : List.of(getTable(), getTree()))
+            assertTrue(Arrays.stream(table.getTableHeader().getMouseListeners())
+                    .anyMatch(PopupHandler.class::isInstance));
     }
 
 
@@ -490,12 +500,55 @@ public class MainPanelTest extends BasePlatformTestCase {
 
     private void assertRowHeight(int expected) {
         assertEquals(expected, getTable().getRowHeight());
+        assertEquals(expected, getTree().getRowHeight());
+        assertEquals(expected, getTree().getTree().getRowHeight());
+    }
+
+
+    public void testSwitchKeepsSelection() throws Exception {
+        showExample(PanelState.LOADED);
+        getTable().setRowSelectionInterval(7, 7);
+        assertSelected("DELETE /books/:id");
+
+        panel.setViewMode(RoutesView.ViewMode.TREE);
+        assertTrue(getTree().getParent().getParent().isVisible());
+        assertEquals(List.of("DELETE /books/:id"),
+                getTree().getSelectedRoutes().stream().map(Route::getPathWithMethod).toList());
+
+        getTree().selectRoute(new RouteKey("PUT", "/books/:id(.:format)", "books#update"));
+        panel.setViewMode(RoutesView.ViewMode.LIST);
+        assertSelected("PUT /books/:id");
+        assertFalse(getTree().getParent().getParent().isVisible());
+    }
+
+
+    public void testDetailsOfGroup() throws Exception {
+        panel.setViewMode(RoutesView.ViewMode.TREE);
+        showExample(PanelState.LOADED);
+        getTree().setRowSelectionInterval(5, 5);
+
+        assertEquals("/books", getTree().getSelectedNode().getPath());
+        assertEquals(List.of("/books", "10 routes"), getDetailTexts());
+
+        assertTrue(getTree().selectRoute(new RouteKey("GET", "/no-method(.:format)", "books#no_method")));
+        assertTrue(getDetailTexts().contains("#13"));
     }
 
 
     private List<String> getDetailTexts() {
         return UIUtil.findComponentsOfType(getDetails(), SimpleColoredComponent.class).stream()
                 .map(label -> label.getCharSequence(false).toString()).filter(text -> !text.isEmpty()).toList();
+    }
+
+
+    public void testMessagesInTree() throws Exception {
+        panel.setViewMode(RoutesView.ViewMode.TREE);
+        showExample(PanelState.LOADED);
+        getFilterField().setText("invoices");
+
+        assertEquals(0, getTree().getRowCount());
+        assertTrue(getTree().getEmptyText().toString().startsWith("No routes match “invoices”"));
+        assertEquals("0/17", getCounter().getText());
     }
 
 
@@ -513,6 +566,11 @@ public class MainPanelTest extends BasePlatformTestCase {
 
         panel.setRoutes(first, "First");
         assertSelected("GET /books/:id");
+    }
+
+
+    private RoutesTreeTable getTree() {
+        return UIUtil.findComponentOfType(panel.getRootPanel(), RoutesTreeTable.class);
     }
 
 

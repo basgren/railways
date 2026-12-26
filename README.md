@@ -6,6 +6,7 @@ Railways is a plugin for RubyMine and IntelliJ IDEA that provides a convenient w
 
 * Displays routes of Ruby On Rails application/engine in a separate "Routes" panel
 * Adds quick navigation to action implementation from routes panel or "Go to route action" popup available in code editor by pressing **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac)
+* Shows routes as a list in the order of declaration or as a tree grouped by parts of their paths
 * Provides quick routes filtering by route path, controller/action, route name or request method
 
 ## Compatibility
@@ -39,15 +40,16 @@ The separate "Railways for IDEA" plugin is discontinued: this plugin works in bo
 1. Open a Ruby on Rails project
 2. Open the **Routes** tool window (usually on the right side panel)
 3. Click the refresh button to load routes from your application
-4. Select a route to see its details. The number after the path is its order in `routes.rb`: Rails uses
-   the first route that matches a request
+4. Use the **List** and **Tree** buttons to change the view. In the tree, the **#** column shows the order
+   of routes in `routes.rb`: Rails uses the first route that matches a request. The order of the selected
+   route is also shown in its details
 5. Use the search field to filter routes by path, controller/action, or route name. Start with a request
    method, for example `POST /books`, or select methods in the menu of the field.
    Click the magnifier to repeat one of the previous searches
 6. Double-click a route or press **Enter** to navigate to its controller action
 7. Use the **View Options** menu to show or hide routes of mounted engines and any column except
    the path. Columns can also be chosen by a right click on the table header. **View Options** also
-   sorts the list alphabetically
+   sorts the list alphabetically and moves groups to the top of the tree
 8. Use **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac) to open the "Go to route action" popup from anywhere
 
 ## Development

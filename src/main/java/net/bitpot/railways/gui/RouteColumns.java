@@ -1,5 +1,6 @@
 package net.bitpot.railways.gui;
 
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +20,7 @@ final class RouteColumns {
      * Columns in the order they are shown. The order matches indexes of columns in table models.
      */
     enum Column {
-        PATH("Path"), ACTION("Action"), NAME("Name");
+        PATH("Path"), ACTION("Action"), NAME("Name"), ORDER("#");
 
         final String title;
 
@@ -28,11 +29,15 @@ final class RouteColumns {
         }
     }
 
+    static final String ORDER_TOOLTIP = "Order in routes.rb: the first match wins";
+
     private static final int MIN_WIDTH_FOR_TWO = 300;
     private static final int MIN_WIDTH_FOR_THREE = 520;
 
     // A column is hidden later than it's shown, so it doesn't blink while the panel is being resized.
     private static final int HYSTERESIS = 16;
+
+    private static final int ORDER_WIDTH = 44;
 
 
     private RouteColumns() {
@@ -61,6 +66,10 @@ final class RouteColumns {
                 fits(width, MIN_WIDTH_FOR_THREE, current.contains(Column.NAME))))
             result.add(Column.NAME);
 
+        // It's narrow, so it's not counted.
+        if (enabled.contains(Column.ORDER))
+            result.add(Column.ORDER);
+
         return result;
     }
 
@@ -74,29 +83,45 @@ final class RouteColumns {
      * Divides the width between columns.
      *
      * @param width Width of the table.
-     * @param saved Shares of the columns, or null to use default ones.
+     * @param saved Shares of all columns except the order, or null to use default ones.
      */
     static int[] widths(@NotNull List<Column> columns, int width, @Nullable double[] saved) {
         int[] result = new int[columns.size()];
-        int last = columns.size() - 1;
+        int flexibleCount = getFlexibleCount(columns);
+        int flexibleWidth = width;
 
-        double[] shares = saved != null && saved.length == columns.size() ? saved : getDefaultShares(columns);
-        int remaining = width;
-        for (int i = 0; i < last; i++) {
-            result[i] = (int) Math.round(width * shares[i]);
+        if (flexibleCount < columns.size()) {
+            result[flexibleCount] = JBUI.scale(ORDER_WIDTH);
+            flexibleWidth -= result[flexibleCount];
+        }
+
+        double[] shares = saved != null && saved.length == flexibleCount ? saved : getDefaultShares(columns);
+        int remaining = flexibleWidth;
+        for (int i = 0; i < flexibleCount - 1; i++) {
+            result[i] = (int) Math.round(flexibleWidth * shares[i]);
             remaining -= result[i];
         }
-        result[last] = remaining;
+        result[flexibleCount - 1] = remaining;
 
         return result;
+    }
+
+
+    // The order has a fixed width and is always the last one.
+    private static int getFlexibleCount(List<Column> columns) {
+        return columns.contains(Column.ORDER) ? columns.size() - 1 : columns.size();
     }
 
 
     private static double[] getDefaultShares(List<Column> columns) {
         boolean hasName = columns.contains(Column.NAME);
 
-        if (columns.contains(Column.ACTION))
-            return hasName ? new double[]{0.42, 0.34, 0.24} : new double[]{0.56, 0.44};
+        if (columns.contains(Column.ACTION)) {
+            if (hasName)
+                return new double[]{0.42, 0.34, 0.24};
+
+            return columns.contains(Column.ORDER) ? new double[]{0.555, 0.445} : new double[]{0.56, 0.44};
+        }
 
         return hasName ? new double[]{0.6, 0.4} : new double[]{1};
     }
@@ -113,9 +138,10 @@ final class RouteColumns {
 
     @NotNull
     static String formatShares(@NotNull List<Column> columns, int[] widths) {
-        double total = Arrays.stream(widths).sum();
+        int count = getFlexibleCount(columns);
+        double total = Arrays.stream(widths, 0, count).sum();
 
-        return Arrays.stream(widths)
+        return Arrays.stream(widths, 0, count)
                 .mapToObj(width -> String.format(Locale.ROOT, "%.4f", width / total))
                 .collect(Collectors.joining(","));
     }

@@ -2,18 +2,20 @@ package net.bitpot.railways.gui;
 
 import com.intellij.ui.SimpleColoredComponent;
 import com.intellij.ui.SimpleTextAttributes;
+import com.intellij.util.ui.NamedColorUtil;
 import net.bitpot.railways.models.RailsActionInfo;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RoutesFilter;
 import net.bitpot.railways.models.routes.SimpleRoute;
 import net.bitpot.railways.parser.route.RouteActionChunk;
 import net.bitpot.railways.parser.route.RouteActionParser;
+import net.bitpot.railways.parser.route.RoutePathChunk;
 import net.bitpot.railways.parser.route.RoutePathParser;
 import net.bitpot.railways.parser.route.TextChunk;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Adds colored text of routes to cells of the list. Text that matches the filter is
+ * Adds colored text of routes to cells of the list and of the tree. Text that matches the filter is
  * highlighted.
  */
 final class RouteTextPainter {
@@ -74,6 +76,40 @@ final class RouteTextPainter {
 
 
     /**
+     * Appends name of the route.
+     */
+    static void appendName(@NotNull SimpleColoredComponent cell, @NotNull Route route,
+                           @NotNull RoutesFilter filter) {
+        String name = route.getRouteName();
+        String match = filter.findMatchedString(name);
+        int start = name.indexOf(match);
+
+        cell.append(name.substring(0, start), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+        if (!match.isEmpty())
+            cell.append(match, RailwaysColors.getRegularAttributes(true));
+        cell.append(name.substring(start + match.length()), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+    }
+
+
+    /**
+     * Appends a part of a path.
+     *
+     * @param context True if the part is shown only because there are found routes inside of it.
+     */
+    static void appendLabel(@NotNull SimpleColoredComponent cell, @NotNull String label,
+                            @NotNull RoutesFilter filter, boolean context) {
+        SimpleTextAttributes contextAttrs = new SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN,
+                NamedColorUtil.getInactiveTextColor());
+
+        RoutePathParser parser = RoutePathParser.getInstance();
+        for (TextChunk chunk : parser.highlight(parser.parse(label), filter.findMatchedString(label))) {
+            boolean isGray = context && !chunk.isHighlighted() && chunk.getType() == RoutePathChunk.PLAIN;
+            cell.append(chunk.getText(), isGray ? contextAttrs : chunk.getTextAttrs());
+        }
+    }
+
+
+    /**
      * Appends action of the route. A controller or a method is gray if it's not found.
      */
     static void appendAction(@NotNull SimpleColoredComponent cell, @NotNull Route route,
@@ -91,6 +127,15 @@ final class RouteTextPainter {
             else
                 cell.append(chunk.getText(), chunk.getTextAttrs());
         }
+    }
+
+
+    /**
+     * Returns number of routes as a text, ex. "10 routes".
+     */
+    @NotNull
+    static String formatRouteCount(int count) {
+        return count == 1 ? "1 route" : count + " routes";
     }
 
 

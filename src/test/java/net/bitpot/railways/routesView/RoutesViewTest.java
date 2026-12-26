@@ -43,9 +43,12 @@ public class RoutesViewTest extends RailsTestCase {
         runInUIThread(() -> {
             RoutesView view = createView();
             view.setMountedRoutesVisible(false);
+            view.getState().viewMode = RoutesView.ViewMode.TREE;
             view.getState().actionColumn = false;
             view.getState().nameColumn = false;
+            view.getState().orderColumn = false;
             view.getState().listAlphabetical = true;
+            view.getState().groupsFirst = true;
             view.getState().detailsAtSide = false;
             view.getState().detailsAtBottom = true;
             view.getState().columnWidths.put("PATH,ACTION", "0.7,0.3");
@@ -58,9 +61,12 @@ public class RoutesViewTest extends RailsTestCase {
             assertFalse(restoredView.isMountedRoutesVisible());
 
             RoutesView.State state = restoredView.getState();
+            assertEquals(RoutesView.ViewMode.TREE, state.viewMode);
             assertFalse(state.actionColumn);
             assertFalse(state.nameColumn);
+            assertFalse(state.orderColumn);
             assertTrue(state.listAlphabetical);
+            assertTrue(state.groupsFirst);
             assertFalse(state.detailsAtSide);
             assertTrue(state.detailsAtBottom);
             assertEquals(Map.of("PATH,ACTION", "0.7,0.3"), state.columnWidths);
@@ -74,9 +80,12 @@ public class RoutesViewTest extends RailsTestCase {
         RoutesView.State state = XmlSerializer.deserialize(xml, RoutesView.State.class);
 
         assertTrue(state.hideMountedRoutes);
+        assertEquals(RoutesView.ViewMode.LIST, state.viewMode);
         assertTrue(state.actionColumn);
         assertTrue(state.nameColumn);
+        assertTrue(state.orderColumn);
         assertFalse(state.listAlphabetical);
+        assertFalse(state.groupsFirst);
         assertTrue(state.detailsAtSide);
         assertFalse(state.detailsAtBottom);
         assertTrue(state.columnWidths.isEmpty());
@@ -160,12 +169,22 @@ public class RoutesViewTest extends RailsTestCase {
         runInUIThread(() -> {
             RailwaysUtils.invokeAction("railways.showActionColumn", getProject());
             RailwaysUtils.invokeAction("railways.showNameColumn", getProject());
+            RailwaysUtils.invokeAction("railways.showOrderColumn", getProject());
             assertFalse(view.getState().actionColumn);
             assertFalse(view.getState().nameColumn);
+            assertFalse(view.getState().orderColumn);
 
             RailwaysUtils.invokeAction("railways.sortList", getProject());
+            RailwaysUtils.invokeAction("railways.groupsFirst", getProject());
             assertTrue(view.getState().listAlphabetical);
+            assertTrue(view.getState().groupsFirst);
             assertEquals("/admin", ((Route) table.getValueAt(1, 0)).getShortPath());
+
+            RailwaysUtils.invokeAction("railways.showTree", getProject());
+            assertEquals(RoutesView.ViewMode.TREE, view.getViewMode());
+
+            RailwaysUtils.invokeAction("railways.showList", getProject());
+            assertEquals(RoutesView.ViewMode.LIST, view.getViewMode());
         });
     }
 

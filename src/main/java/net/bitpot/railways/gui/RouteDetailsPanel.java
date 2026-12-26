@@ -30,8 +30,6 @@ public class RouteDetailsPanel extends JPanel {
     private static final int ICON_WIDTH = 16;
     private static final int ORDER_GAP = 8;
 
-    private static final String ORDER_TOOLTIP = "Order in routes.rb: the first match wins";
-
     private final SimpleColoredComponent pathLabel = createLabel();
     private final SimpleColoredComponent orderLabel = createLabel();
     // Only one of them has a text, depending on whether the action can be opened.
@@ -84,7 +82,7 @@ public class RouteDetailsPanel extends JPanel {
      * Puts the order right after the path. If there is not enough space, only the path is cut.
      */
     private JPanel createPathPanel() {
-        orderLabel.setToolTipText(ORDER_TOOLTIP);
+        orderLabel.setToolTipText(RouteColumns.ORDER_TOOLTIP);
         orderLabel.setIpad(JBUI.insetsLeft(ORDER_GAP));
 
         JPanel panel = new JPanel(null) {
@@ -147,6 +145,20 @@ public class RouteDetailsPanel extends JPanel {
         else
             pathLabel.append(routes.isEmpty() ? "No route selected" : routes.size() + " routes selected",
                     SimpleTextAttributes.GRAYED_ATTRIBUTES);
+
+        update();
+    }
+
+
+    /**
+     * Shows information about a group of routes with the same beginning of a path.
+     */
+    public void showGroup(@NotNull String path, int routeCount) {
+        clear();
+
+        appendPath(path);
+        nameLabel.append(RouteTextPainter.formatRouteCount(routeCount),
+                SimpleTextAttributes.GRAYED_ATTRIBUTES);
 
         update();
     }

@@ -81,6 +81,15 @@ public class RouteDetailsPanelTest extends BasePlatformTestCase {
     }
 
 
+    public void testGroup() {
+        details.showGroup("/books/:book_id/comments", 10);
+        assertLines("/books/:book_id/comments", "10 routes");
+
+        details.showGroup("/books", 1);
+        assertLines("/books", "1 route");
+    }
+
+
     public void testEngineCanBeOpened() {
         Route route = new EngineRoute(getModule(), RequestMethods.ANY, "/blog", "blog", "Blog::Engine");
 

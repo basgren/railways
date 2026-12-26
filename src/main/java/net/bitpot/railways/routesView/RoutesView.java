@@ -87,10 +87,14 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
         public int selectedTabId;
         public boolean hideMountedRoutes;
 
+        public ViewMode viewMode = ViewMode.LIST;
         public boolean actionColumn = true;
         public boolean nameColumn = true;
+        public boolean orderColumn = true;
 
+        // The tree is always sorted alphabetically, as it doesn't keep the order of declaration.
         public boolean listAlphabetical = false;
+        public boolean groupsFirst = false;
 
         // Details take different place depending on the position of the tool window.
         public boolean detailsAtSide = true;
@@ -100,6 +104,10 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
         public Map<String, String> columnWidths = new HashMap<>();
     }
 
+
+    public enum ViewMode {
+        LIST, TREE
+    }
 
     @NotNull
     @Override
@@ -224,6 +232,17 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     }
 
 
+    public boolean isOrderColumnEnabled() {
+        return myState.orderColumn;
+    }
+
+
+    public void setOrderColumnEnabled(boolean value) {
+        myState.orderColumn = value;
+        mainPanel.updateColumns();
+    }
+
+
     /**
      * Returns true if the list is sorted by paths instead of the order of declaration.
      */
@@ -235,6 +254,32 @@ public class RoutesView implements PersistentStateComponent<RoutesView.State>,
     public void setListAlphabetical(boolean value) {
         myState.listAlphabetical = value;
         mainPanel.updateSorting();
+    }
+
+
+    /**
+     * Returns true if nodes with nested ones go first in the tree.
+     */
+    public boolean isGroupsFirst() {
+        return myState.groupsFirst;
+    }
+
+
+    public void setGroupsFirst(boolean value) {
+        myState.groupsFirst = value;
+        mainPanel.updateSorting();
+    }
+
+
+    @NotNull
+    public ViewMode getViewMode() {
+        return myState.viewMode;
+    }
+
+
+    public void setViewMode(@NotNull ViewMode mode) {
+        myState.viewMode = mode;
+        mainPanel.setViewMode(mode);
     }
 
 

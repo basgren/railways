@@ -8,6 +8,7 @@ import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.PlatformDataKeys;
 import com.intellij.openapi.actionSystem.Presentation;
 import net.bitpot.railways.models.Route;
+import net.bitpot.railways.models.tree.RouteTreeNode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -46,6 +47,15 @@ public abstract class CopyRouteActionBase extends AnAction {
     }
 
 
+    /**
+     * Returns a string to be copied for a group of routes in the tree, or an empty string if there
+     * is nothing to copy.
+     */
+    protected String getGroupValue(@NotNull RouteTreeNode group) {
+        return "";
+    }
+
+
     private Stream<String> getValues(@NotNull DataContext context) {
         Object[] items = PlatformDataKeys.SELECTED_ITEMS.getData(context);
         if (items == null)
@@ -53,7 +63,8 @@ public abstract class CopyRouteActionBase extends AnAction {
 
         // Other components of the IDE provide items of other types.
         return Arrays.stream(items)
-                .map(item -> item instanceof Route route ? getRouteValue(route) : "")
+                .map(item -> item instanceof Route route ? getRouteValue(route) :
+                        item instanceof RouteTreeNode group ? getGroupValue(group) : "")
                 .filter(value -> !value.isEmpty());
     }
 

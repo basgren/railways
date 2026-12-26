@@ -14,6 +14,7 @@
             "Go to route action" popup available in code editor, invoked by
             <b>Ctrl + Shift + G</b> (<b>Cmd + Shift + G</b> on Mac).
             </li>
+        <li>Shows routes as a list in the order of declaration or as a tree grouped by parts of their paths</li>
         <li>Provides quick routes filtering by route path, controller/action, route name or request method</li>
     </ul>
 
@@ -37,6 +38,7 @@
             <li>Add support for IDE version 2026.3 and later</li>
             <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
                 It replaces 'Railways for IDEA', which should be uninstalled</li>
+            <li>Show routes as a tree grouped by parts of their paths</li>
             <li>Rework layout of the Routes panel: columns depend on its width, details of the selected
                 route are compact and can be hidden</li>
             <li>Add filter by request method and history of searches</li>
@@ -239,6 +241,12 @@
                 description="Show route names if there is enough space for them">
         </action>
 
+        <action id="railways.showOrderColumn"
+                class="net.bitpot.railways.actions.ViewOptionAction$OrderColumn"
+                text="Order Column in Tree"
+                description="Show positions of routes in routes.rb">
+        </action>
+
         <action id="railways.showEngineRoutes"
                 class="net.bitpot.railways.actions.ViewOptionAction$EngineRoutes"
                 text="Engine Routes"
@@ -248,7 +256,13 @@
         <action id="railways.sortList"
                 class="net.bitpot.railways.actions.ViewOptionAction$ListAlphabetically"
                 text="List Alphabetically"
-                description="Sort the list by paths instead of the order in routes.rb">
+                description="Sort the list by paths instead of the order in routes.rb. The tree is always sorted by paths">
+        </action>
+
+        <action id="railways.groupsFirst"
+                class="net.bitpot.railways.actions.ViewOptionAction$GroupsFirst"
+                text="Groups First in Tree"
+                description="Show nodes with nested routes before all others">
         </action>
 
         <action id="railways.goToAction"
@@ -256,6 +270,26 @@
                 text="Go to Action"
                 description="Open the action of the selected route"
                 use-shortcut-of="EditSource">
+        </action>
+
+        <action id="railways.showInOtherView"
+                class="net.bitpot.railways.actions.ShowInOtherViewAction"
+                text="Show in Tree"
+                description="Show the selected route in the tree or in the list">
+        </action>
+
+        <action id="railways.showList"
+                class="net.bitpot.railways.actions.ViewModeAction$ShowList"
+                text="List"
+                description="Show routes in the order of declaration"
+                icon="AllIcons.Actions.ListFiles">
+        </action>
+
+        <action id="railways.showTree"
+                class="net.bitpot.railways.actions.ViewModeAction$ShowTree"
+                text="Tree"
+                description="Group routes by parts of their paths"
+                icon="AllIcons.Actions.ShowAsTree">
         </action>
 
         <action id="railways.showDetails"
@@ -290,6 +324,9 @@
 
         <group id="railways.MainToolbar">
             <reference ref="railways.UpdateRoutesList"/>
+            <separator/>
+            <reference ref="railways.showList"/>
+            <reference ref="railways.showTree"/>
         </group>
 
 
@@ -298,9 +335,11 @@
             <separator text="Show"/>
             <reference ref="railways.showActionColumn"/>
             <reference ref="railways.showNameColumn"/>
+            <reference ref="railways.showOrderColumn"/>
             <reference ref="railways.showEngineRoutes"/>
             <separator text="Sort"/>
             <reference ref="railways.sortList"/>
+            <reference ref="railways.groupsFirst"/>
         </group>
 
 
@@ -308,6 +347,7 @@
         <group id="railways.columnsMenu">
             <reference ref="railways.showActionColumn"/>
             <reference ref="railways.showNameColumn"/>
+            <reference ref="railways.showOrderColumn"/>
         </group>
 
 
@@ -321,6 +361,7 @@
 
         <group id="railways.PopupMenu">
             <reference ref="railways.goToAction"/>
+            <reference ref="railways.showInOtherView"/>
             <separator/>
             <reference ref="railways.copyRouteName"/>
             <reference ref="railways.copyFullRoutePath"/>

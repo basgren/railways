@@ -54,16 +54,31 @@ public class RouteColumnsTest {
         assertEquals(PATH_AND_NAME, RouteColumns.visible(284, PATH_AND_NAME, enabled));
         assertEquals(ONE, RouteColumns.visible(283, PATH_AND_NAME, enabled));
 
+        assertEquals(List.of(PATH, NAME, ORDER), RouteColumns.visible(600, THREE, EnumSet.of(PATH, NAME, ORDER)));
+        assertEquals(List.of(PATH, ORDER), RouteColumns.visible(300, ONE, EnumSet.of(PATH, ORDER)));
+        assertEquals(List.of(PATH, ORDER), RouteColumns.visible(284, List.of(PATH, ORDER), EnumSet.of(PATH, ORDER)));
         assertEquals("Only routes", ONE, RouteColumns.visible(1000, THREE, EnumSet.of(PATH)));
+    }
+
+
+    @Test
+    public void testOrderIsShownInTree() {
+        Set<Column> all = EnumSet.allOf(Column.class);
+        assertEquals(List.of(PATH, ACTION, ORDER), RouteColumns.visible(380, TWO, all));
+        assertEquals(List.of(PATH, ACTION, NAME, ORDER), RouteColumns.visible(600, TWO, all));
+        assertEquals(TWO, RouteColumns.visible(380, TWO, EnumSet.of(PATH, ACTION, NAME)));
+        assertEquals("There is no place for the order", ONE, RouteColumns.visible(260, TWO, all));
     }
 
 
     @Test
     public void testWidths() {
         assertArrayEquals(new int[]{213, 167}, RouteColumns.widths(TWO, 380, null));
+        assertArrayEquals(new int[]{186, 150, 44}, RouteColumns.widths(List.of(PATH, ACTION, ORDER), 380, null));
         assertArrayEquals(new int[]{420, 340, 240}, RouteColumns.widths(THREE, 1000, null));
         assertArrayEquals(new int[]{260}, RouteColumns.widths(ONE, 260, null));
         assertArrayEquals(new int[]{600, 400}, RouteColumns.widths(PATH_AND_NAME, 1000, null));
+        assertArrayEquals(new int[]{956, 44}, RouteColumns.widths(List.of(PATH, ORDER), 1000, null));
     }
 
 
@@ -77,7 +92,8 @@ public class RouteColumnsTest {
 
     @Test
     public void testColumnsFillTable() {
-        for (List<Column> columns : List.of(ONE, TWO, THREE, PATH_AND_NAME))
+        for (List<Column> columns : List.of(ONE, TWO, THREE, PATH_AND_NAME, List.of(PATH, NAME, ORDER),
+                List.of(PATH, ORDER), List.of(PATH, ACTION, NAME, ORDER)))
             for (int width = 200; width < 1500; width += 7)
                 assertEquals(width, Arrays.stream(RouteColumns.widths(columns, width, null)).sum());
     }
@@ -87,6 +103,8 @@ public class RouteColumnsTest {
     public void testSharesAreStoredAsText() {
         assertEquals("PATH,ACTION", RouteColumns.getKey(TWO));
         assertEquals("0.2500,0.7500", RouteColumns.formatShares(TWO, new int[]{100, 300}));
+        assertEquals("Width of the order is fixed", "0.2500,0.7500",
+                RouteColumns.formatShares(List.of(PATH, ACTION, ORDER), new int[]{100, 300, 44}));
 
         assertArrayEquals(new double[]{0.25, 0.75}, RouteColumns.parseShares("0.2500,0.7500"), 0.0001);
         for (String wrong : new String[]{null, "", "a,b", "0.5,0.1", "-1,2", "NaN,1"})
