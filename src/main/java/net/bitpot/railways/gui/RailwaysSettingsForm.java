@@ -1,10 +1,14 @@
 package net.bitpot.railways.gui;
 
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.options.UnnamedConfigurable;
+import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.util.text.StringUtil;
-import com.intellij.ui.LanguageTextField;
 import com.intellij.ui.TextFieldWithAutoCompletion;
 import com.intellij.ui.TextFieldWithAutoCompletionListProvider;
+import com.intellij.ui.components.JBCheckBox;
+import com.intellij.util.ui.FormBuilder;
+import com.intellij.util.ui.JBUI;
 import kotlin.sequences.SequencesKt;
 import net.bitpot.railways.routesView.RoutesManager;
 import org.jetbrains.annotations.NotNull;
@@ -14,22 +18,31 @@ import org.jetbrains.plugins.ruby.rake.workspace.storage.ExtensionsKt;
 import org.jetbrains.plugins.ruby.rake.workspace.storage.RakeTaskEntity;
 
 import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 
-public class RailwaysSettingsForm {
-    private JPanel rootPanel;
-
-    // Autocomplete field is inherited from LanguageTextField, but doesn't have
-    // default constructor, so we'd better use parent class LanguageTextField.
-    private LanguageTextField routesTaskEdit;
-    private JComboBox<String> environmentCombo;
-    private JCheckBox autoUpdateChk;
-    private JCheckBox liveActionHighlightingChk;
+/**
+ * Settings of a Rails module.
+ */
+public class RailwaysSettingsForm implements UnnamedConfigurable {
+    private static final int FIELD_WIDTH = 250;
 
     private final Module myModule;
 
-    public RailwaysSettingsForm(Module module) {
+    private final TextFieldWithAutoCompletion<RakeTaskEntity> routesTaskEdit;
+    private final ComboBox<String> environmentCombo = new ComboBox<>(JBUI.scale(FIELD_WIDTH));
+    private final JBCheckBox autoUpdateChk = new JBCheckBox("Auto update route list on routes.rb change");
+    private final JBCheckBox liveActionHighlightingChk =
+            new JBCheckBox("Enable live check of route actions availability");
+
+
+    public RailwaysSettingsForm(@NotNull Module module) {
         myModule = module;
+        routesTaskEdit = createRakeTaskNamesEdit();
+        routesTaskEdit.setPreferredWidth(JBUI.scale(FIELD_WIDTH));
     }
 
 
@@ -76,15 +89,41 @@ public class RailwaysSettingsForm {
     }
 
 
-    public JComponent rootPanel() {
-        return rootPanel;
+    @Override
+    public JComponent createComponent() {
+        return FormBuilder.createFormBuilder()
+                .addLabeledComponent("Rake task name:", alignLeft(routesTaskEdit))
+                .addLabeledComponent("Environment:", alignLeft(environmentCombo))
+                .addComponent(autoUpdateChk)
+                .addComponent(liveActionHighlightingChk)
+                .addComponentFillVertically(new JPanel(), 0)
+                .getPanel();
     }
 
+
+    // Otherwise the field is stretched to the whole page.
+    private static JComponent alignLeft(JComponent field) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(field, BorderLayout.WEST);
+        return panel;
+    }
+
+
+    @Override
+    public boolean isModified() {
+        RoutesManager.State settings = getSettings();
+
+        return !routesTaskEdit.getText().equals(settings.routesTaskName) ||
+                !Objects.equals(getEnvironment(), settings.environment) ||
+                autoUpdateChk.isSelected() != settings.autoUpdate ||
+                liveActionHighlightingChk.isSelected() != settings.liveActionHighlighting;
+    }
 
 
     /**
      * Resets form components to contain corresponding project settings.
      */
+    @Override
     public void reset() {
         RoutesManager.State settings = getSettings();
 
@@ -98,36 +137,42 @@ public class RailwaysSettingsForm {
     /**
      * Sets project settings from corresponding form component values.
      */
+    @Override
     public void apply() {
         RoutesManager.State settings = getSettings();
 
         settings.routesTaskName = routesTaskEdit.getText();
-        settings.environment = environmentCombo.getSelectedIndex() == 0 ? null :
-                (String)(environmentCombo.getSelectedItem());
+        settings.environment = getEnvironment();
         settings.autoUpdate = autoUpdateChk.isSelected();
         settings.liveActionHighlighting = liveActionHighlightingChk.isSelected();
+    }
+
+
+    /**
+     * Returns selected environment or null for the default one.
+     */
+    @Nullable
+    private String getEnvironment() {
+        return environmentCombo.getSelectedIndex() <= 0 ? null : (String) environmentCombo.getSelectedItem();
     }
 
 
     private void initRailsEnvsComboBox(@Nullable String value,
                                        @NotNull JComboBox<String> combo,
                                        @Nullable Module module) {
-        String[] envs = RailsUtil.getAllEnvironments(module);
-        String[] strings = new String[envs.length + 1];
-        strings[0] = "Default";
-        System.arraycopy(envs, 0, strings, 1, envs.length);
-        combo.setModel(new DefaultComboBoxModel<>(strings));
-        combo.setSelectedItem(value == null ? "Default" : value);
+        List<String> items = new ArrayList<>(List.of("Default"));
+        items.addAll(List.of(RailsUtil.getAllEnvironments(module)));
+        // The environment could have been removed from the application. It should not be reset silently.
+        if (value != null && items.lastIndexOf(value) <= 0)
+            items.add(value);
+
+        combo.setModel(new DefaultComboBoxModel<>(items.toArray(String[]::new)));
+        combo.setSelectedIndex(value == null ? 0 : items.lastIndexOf(value));
     }
 
 
     private RoutesManager.State getSettings() {
         RoutesManager mgr = myModule.getService(RoutesManager.class);
         return mgr.getState();
-    }
-
-
-    private void createUIComponents() {
-        routesTaskEdit = createRakeTaskNamesEdit();
     }
 }
