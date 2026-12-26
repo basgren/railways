@@ -6,6 +6,7 @@ import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteList;
 import net.bitpot.railways.models.routes.EngineRoute;
+import net.bitpot.railways.models.routes.InlineHandlerRoute;
 import net.bitpot.railways.models.routes.RedirectRoute;
 import net.bitpot.railways.models.routes.SimpleRoute;
 import org.jetbrains.annotations.NotNull;
@@ -38,6 +39,9 @@ public class RailsRoutesParser extends AbstractRoutesParser {
 
     // Will capture both {:to => Test::Server} and Test::Server.
     private static final Pattern RACK_CONTROLLER_PATTERN = Pattern.compile("([A-Z_][A-Za-z0-9_:/]+)");
+
+    // Text which is shown by Rails instead of an action if a route is handled by a proc or a lambda.
+    private static final String INLINE_HANDLER_PREFIX = "Inline handler";
 
     private static final Pattern HEADER_LINE = Pattern.compile("^\\s*Prefix\\s+Verb");
     private static final Pattern ENGINE_ROUTES_HEADER_LINE = Pattern.compile("^Routes for ([a-zA-Z0-9:_]+):");
@@ -231,10 +235,13 @@ public class RailsRoutesParser extends AbstractRoutesParser {
         String[] actionInfo = conditions.split("#", 2);
         String engineClass = "";
         String redirectPath = null; // null - when it's not redirect
+        String inlineHandler = null; // null - when it's not a proc or a lambda
 
         Matcher redirectMatcher = REDIRECT_PATTERN.matcher(conditions);
         if (redirectMatcher.matches())
             redirectPath = getGroup(redirectMatcher, 1);
+        else if (conditions.startsWith(INLINE_HANDLER_PREFIX))
+            inlineHandler = extractRouteRequirements(conditions);
         // Process new format of output: 'controller#action'
         else if (actionInfo.length == 2) {
             routeController = actionInfo[0];
@@ -284,6 +291,11 @@ public class RailsRoutesParser extends AbstractRoutesParser {
                 route = new RedirectRoute(myModule,
                         RequestMethods.get(requestMethodName), routePath,
                         routeName, redirectPath);
+
+            } else if (inlineHandler != null) {
+                route = new InlineHandlerRoute(myModule,
+                        RequestMethods.get(requestMethodName), routePath,
+                        routeName, inlineHandler);
 
             } else {
                 route = new SimpleRoute(myModule,

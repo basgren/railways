@@ -34,6 +34,7 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
         assertTrue(RailwaysIcons.SUSPEND.getIconWidth() > 1);
         assertTrue(RailwaysIcons.RAKE.getIconWidth() > 1);
         assertTrue(RailwaysIcons.NODE_ROUTE_ACTION.getIconWidth() > 1);
+        assertTrue(RailwaysIcons.NODE_INLINE_HANDLER.getIconWidth() > 1);
         assertTrue(RailwaysIcons.HTTP_METHOD_GET.getIconWidth() > 1);
     }
 

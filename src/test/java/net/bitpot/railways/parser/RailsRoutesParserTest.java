@@ -6,6 +6,7 @@ import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteList;
 import net.bitpot.railways.models.routes.EngineRoute;
+import net.bitpot.railways.models.routes.InlineHandlerRoute;
 import net.bitpot.railways.models.routes.RedirectRoute;
 import net.bitpot.railways.models.routes.SimpleRoute;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
@@ -67,6 +68,13 @@ public class RailsRoutesParserTest
         assertEquals(RedirectRoute.class, findRoute(routes, "/old-books/:id(.:format)").getClass());
         assertEquals(RedirectRoute.class, findRoute(routes, "/block-redirect(.:format)").getClass());
         assertEquals(EngineRoute.class, findRoute(routes, "/rack").getClass());
+
+        // Proc or lambda has neither a controller nor a class to navigate to.
+        Route lambda = findRoute(routes, "/lambda(.:format)");
+        assertEquals("Inline handler (Proc/Lambda)", lambda.getActionTitle());
+        assertEquals("Inline handler (Proc/Lambda)", lambda.getQualifiedActionTitle());
+        assertEquals(InlineHandlerRoute.class, lambda.getClass());
+        assertFalse(lambda.canNavigate());
 
         // Routes of a mounted engine are placed right after the route which mounts it.
         int engineIndex = routes.indexOf(findRoute(routes, "/blog"));

@@ -26,6 +26,7 @@ public class RailwaysIcons {
     // Icons for table items
     public static final Icon NODE_CONTROLLER = AllIcons.Nodes.Class;
     public static final Icon NODE_ERROR = AllIcons.General.Error;
+    public static final Icon NODE_INLINE_HANDLER = AllIcons.Nodes.Lambda;
     public static final Icon NODE_METHOD = AllIcons.Nodes.Method;
     public static final Icon NODE_MOUNTED_ENGINE = AllIcons.Nodes.Plugin;
     public static final Icon NODE_REDIRECT = pluginIcon("redirect.png");

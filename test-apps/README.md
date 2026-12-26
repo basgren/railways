@@ -95,6 +95,7 @@ Open the **Routes** panel and refresh the list.
 | `/any-method` | Shown once, for any method |
 | `/old-books`, `/block-redirect` | Shown as redirects |
 | `/blog`, `/rack` | Shown as mounted applications |
+| `/lambda` | Shown as `Inline handler (Proc/Lambda)`, cannot be opened |
 | `/blog/posts` | Placed after `/blog`, hidden by **Hide Mounted Routes** |
 
 Also check that:

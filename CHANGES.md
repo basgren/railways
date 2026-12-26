@@ -9,6 +9,7 @@ Railways - Change Notes
 * Fix Routes panel not being shown when Rails is detected after the project is opened, or when
   several projects are opened (#54, #55)
 * Fix Environment setting being ignored in recent Rails versions
+* Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
 * Replace deprecated and removed IDE and Ruby plugin API
 * Migrate build from Ant to Gradle (@mp3063)
