@@ -1,46 +1,47 @@
 Routes for application:
-            Prefix Verb     URI Pattern                            Controller#Action
-              root GET      /                                      books#index
-      preview_book GET      /books/:id/preview(.:format)           books#preview
-      search_books GET      /books/search(.:format)                books#search
-     book_comments GET      /books/:book_id/comments(.:format)     comments#index
-                   POST     /books/:book_id/comments(.:format)     comments#create
-      book_comment DELETE   /books/:book_id/comments/:id(.:format) comments#destroy
-             books GET      /books(.:format)                       books#index
-                   POST     /books(.:format)                       books#create
-          new_book GET      /books/new(.:format)                   books#new
-         edit_book GET      /books/:id/edit(.:format)              books#edit
-              book GET      /books/:id(.:format)                   books#show
-                   PATCH    /books/:id(.:format)                   books#update
-                   PUT      /books/:id(.:format)                   books#update
-                   DELETE   /books/:id(.:format)                   books#destroy
-           profile GET      /profile(.:format)                     profiles#show
-                   PATCH    /profile(.:format)                     profiles#update
-                   PUT      /profile(.:format)                     profiles#update
-     parent_action GET      /parent-action(.:format)               books#parent_action
-    concern_action GET      /concern-action(.:format)              books#concern_action
-    private_action GET      /private-action(.:format)              books#private_action
-         no_method GET      /no-method(.:format)                   books#no_method
-     no_controller GET      /no-controller(.:format)               no_controller#no_method
-rails_health_check GET      /up(.:format)                          rails/health#show
-          my_books GET      /my/books(.:format)                    my/books#index
-         api_books GET      /api/books(.:format)                   api/books#index {format: :json}
-      scoped_books GET      /scoped/books(.:format)                my/books#index
-       get_or_post GET|POST /get-or-post(.:format)                 books#search
-        any_method          /any-method(.:format)                  books#search
-           archive GET      /archive/:year(.:format)               books#archive {year: /\d{4}/}
-             admin GET      /admin(.:format)                       books#index {subdomain: "admin"}
-             about GET      (/:locale)/about(.:format)             books#about {locale: /en|ru/}
-             files GET      /files/*path(.:format)                 books#file
-                   GET      /unnamed/:id(.:format)                 books#show
-            signIn GET      /signIn(.:format)                      books#about
-         old_books GET      /old-books(.:format)                   redirect(301, /books)
-                   GET      /old-books/:id(.:format)               redirect(302, /books/%{id})
-    block_redirect GET      /block-redirect(.:format)              redirect(301)
-              blog          /blog                                  Blog::Engine
-          rack_app          /rack                                  RackApp
-            lambda GET      /lambda(.:format)                      Inline handler (Proc/Lambda)
-                            /*unmatched(.:format)                  books#file
+              Prefix Verb     URI Pattern                            Controller#Action
+                root GET      /                                      books#index
+        preview_book GET      /books/:id/preview(.:format)           books#preview
+        search_books GET      /books/search(.:format)                books#search
+       book_comments GET      /books/:book_id/comments(.:format)     comments#index
+                     POST     /books/:book_id/comments(.:format)     comments#create
+        book_comment DELETE   /books/:book_id/comments/:id(.:format) comments#destroy
+               books GET      /books(.:format)                       books#index
+                     POST     /books(.:format)                       books#create
+            new_book GET      /books/new(.:format)                   books#new
+           edit_book GET      /books/:id/edit(.:format)              books#edit
+                book GET      /books/:id(.:format)                   books#show
+                     PATCH    /books/:id(.:format)                   books#update
+                     PUT      /books/:id(.:format)                   books#update
+                     DELETE   /books/:id(.:format)                   books#destroy
+             profile GET      /profile(.:format)                     profiles#show
+                     PATCH    /profile(.:format)                     profiles#update
+                     PUT      /profile(.:format)                     profiles#update
+       parent_action GET      /parent-action(.:format)               books#parent_action
+      concern_action GET      /concern-action(.:format)              books#concern_action
+other_concern_action GET      /other-concern-action(.:format)        books#other_concern_action
+      private_action GET      /private-action(.:format)              books#private_action
+           no_method GET      /no-method(.:format)                   books#no_method
+       no_controller GET      /no-controller(.:format)               no_controller#no_method
+  rails_health_check GET      /up(.:format)                          rails/health#show
+            my_books GET      /my/books(.:format)                    my/books#index
+           api_books GET      /api/books(.:format)                   api/books#index {format: :json}
+        scoped_books GET      /scoped/books(.:format)                my/books#index
+         get_or_post GET|POST /get-or-post(.:format)                 books#search
+          any_method          /any-method(.:format)                  books#search
+             archive GET      /archive/:year(.:format)               books#archive {year: /\d{4}/}
+               admin GET      /admin(.:format)                       books#index {subdomain: "admin"}
+               about GET      (/:locale)/about(.:format)             books#about {locale: /en|ru/}
+               files GET      /files/*path(.:format)                 books#file
+                     GET      /unnamed/:id(.:format)                 books#show
+              signIn GET      /signIn(.:format)                      books#about
+           old_books GET      /old-books(.:format)                   redirect(301, /books)
+                     GET      /old-books/:id(.:format)               redirect(302, /books/%{id})
+      block_redirect GET      /block-redirect(.:format)              redirect(301)
+                blog          /blog                                  Blog::Engine
+            rack_app          /rack                                  RackApp
+              lambda GET      /lambda(.:format)                      Inline handler (Proc/Lambda)
+                              /*unmatched(.:format)                  books#file
 
 Routes for Blog::Engine:
 Prefix Verb URI Pattern          Controller#Action

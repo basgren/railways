@@ -51,8 +51,8 @@ public class RailsRoutesParserTest
     {
         RouteList routes = parser.parse(TestUtils.readTestData("rails_8.1_routes.txt"), null);
 
-        // 44 lines with routes, one of them has two request methods.
-        assertEquals(45, routes.size());
+        // 45 lines with routes, one of them has two request methods.
+        assertEquals(46, routes.size());
 
         assertRoute(routes, "/", "root", "GET", "books#index");
         assertRoute(routes, "/books/:id/preview(.:format)", "preview_book", "GET", "books#preview");

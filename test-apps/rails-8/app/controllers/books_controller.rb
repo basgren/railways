@@ -1,5 +1,6 @@
 class BooksController < ParentController
   include ConcernActions
+  include OtherConcernActions
 
   # The "no_method" action is missing on purpose, see config/routes.rb.
 

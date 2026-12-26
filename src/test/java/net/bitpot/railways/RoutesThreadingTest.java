@@ -1,12 +1,8 @@
 package net.bitpot.railways;
 
-import com.intellij.facet.impl.FacetUtil;
 import com.intellij.openapi.application.ReadAction;
-import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.vfs.VirtualFile;
-import com.intellij.testFramework.IndexingTestUtil;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
@@ -15,8 +11,6 @@ import net.bitpot.railways.models.routes.EngineRoute;
 import net.bitpot.railways.models.routes.SimpleRoute;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
-import org.jetbrains.plugins.ruby.rails.facet.RailsFacetUtil;
-import org.jetbrains.plugins.ruby.rails.facet.versions.BaseRailsFacet;
 
 import javax.swing.*;
 import java.util.concurrent.CountDownLatch;
@@ -26,14 +20,18 @@ import java.util.concurrent.TimeUnit;
  * The IDE doesn't allow to read code from UI events without a read action and reports slow
  * operations in UI thread as errors. These tests call the plugin the same way as Swing does.
  */
-public class RoutesThreadingTest extends BasePlatformTestCase {
+public class RoutesThreadingTest extends RailsTestCase {
 
     private Route route;
 
 
     @Override
-    protected boolean runInDispatchThread() {
-        return false;
+    protected void createFiles() {
+        myFixture.addFileToProject("app/controllers/books_controller.rb",
+                "class BooksController\n  def index\n  end\n\n  private\n\n  def hidden\n  end\nend\n");
+        myFixture.addFileToProject("lib/users_controller.rb",
+                "module Auth\n  class UsersController\n    def show\n    end\n  end\nend\n");
+        myFixture.addFileToProject("lib/blog_engine.rb", "module Blog\n  class Engine\n  end\nend\n");
     }
 
 
@@ -41,31 +39,7 @@ public class RoutesThreadingTest extends BasePlatformTestCase {
     protected void setUp() throws Exception {
         super.setUp();
 
-        myFixture.addFileToProject("app/controllers/books_controller.rb",
-                "class BooksController\n  def index\n  end\n\n  private\n\n  def hidden\n  end\nend\n");
-        myFixture.addFileToProject("lib/users_controller.rb",
-                "module Auth\n  class UsersController\n    def show\n    end\n  end\nend\n");
-        myFixture.addFileToProject("lib/blog_engine.rb", "module Blog\n  class Engine\n  end\nend\n");
-
-        VirtualFile root = myFixture.getTempDirFixture().findOrCreateDir(".");
-        WriteAction.runAndWait(() -> RailsFacetUtil.configureRailsFacet(root, getModule()));
-
-        IndexingTestUtil.waitUntilIndexesAreReady(getProject());
-
         route = createRoute("index");
-    }
-
-
-    @Override
-    protected void tearDown() throws Exception {
-        try {
-            // The project is shared between test classes.
-            WriteAction.runAndWait(() -> FacetUtil.deleteFacet(BaseRailsFacet.getInstance(getModule())));
-        } catch (Throwable e) {
-            addSuppressedException(e);
-        } finally {
-            super.tearDown();
-        }
     }
 
 

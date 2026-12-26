@@ -86,9 +86,10 @@ Open the **Routes** panel and refresh the list.
 | `books`, `comments`, `profile` | Double click opens the action in the controller |
 | `/parent-action` | Opens the method in `ParentController` |
 | `/concern-action` | Opens the method in the `ConcernActions` module |
+| `/other-concern-action` | Opens the method in the `OtherConcernActions` module |
 | `/private-action` | Opens the method, the icon shows that it is private |
-| `/no-method` | Opens `BooksController`, the action is marked as missing |
-| `/no-controller` | Cannot be opened, the action is marked as missing |
+| `/no-method` | Opens `BooksController`. The name of the method is gray, the icon is a class instead of a method, the tooltip is "Cannot find action declaration" |
+| `/no-controller` | Cannot be opened. The whole action is gray, the tooltip is "Cannot find controller declaration" |
 | `/up` | Opens `Rails::HealthController` from the Rails gem |
 | `/my/books`, `/api/books`, `/scoped/books` | Opens the controller from the `My` or `API` module |
 | `/get-or-post` | Shown twice, for GET and for POST |

@@ -3,6 +3,7 @@ package net.bitpot.railways.utils;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
@@ -32,6 +33,8 @@ import org.jetbrains.plugins.ruby.ruby.lang.psi.methodCall.RCall;
 import org.jetbrains.plugins.ruby.utils.NamingConventions;
 
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -83,7 +86,12 @@ public class RailwaysPsiUtils {
                                                @NotNull String methodName) {
         RClass currentClass = ctrlClass;
 
-        while (true) {
+        // Inheritance can be cyclic while the code is being edited, ex. "class A < A".
+        Set<RClass> visitedClasses = new HashSet<>();
+
+        while (visitedClasses.add(currentClass)) {
+            ProgressManager.checkCanceled();
+
             RMethod method = RubyPsiUtil.getMethodWithPossibleZeroArgsByName(currentClass, methodName);
             if (method != null)
                 return method;
@@ -101,6 +109,8 @@ public class RailwaysPsiUtils {
             if (currentClass == null)
                 return null;
         }
+
+        return null;
     }
 
 
@@ -224,13 +234,12 @@ public class RailwaysPsiUtils {
      *     include Admin::MyModule
      *     include Concerns::Logging
      *
-     * the specified methodName will be searched in both modules in order
-     * of their declaration.
+     * the specified methodName will be searched in both modules, starting from the last one.
      *
      * @param ctrlClass Class to look for modules.
      * @param methodName Method name to search within modules of specified ruby
      *                   class
-     * @return First method which name matches methodName
+     * @return First method which name matches methodName or null
      */
     @Nullable
     private static RMethod findMethodInClassModules(RClass ctrlClass, String methodName) {
@@ -243,15 +252,16 @@ public class RailwaysPsiUtils {
         while (--i >= 0) {
             RCall includeMethodCall = (RCall)elements[i];
 
-            RPsiElement moduleNameArg = includeMethodCall.getArguments().get(0);
-            if (moduleNameArg == null)
-                continue;
+            // Unlike separate calls, the first module in the list of arguments has a priority.
+            for (RPsiElement moduleNameArg : includeMethodCall.getArguments()) {
+                RContainer cont = findClassOrModule(moduleNameArg.getText(),
+                        ctrlClass.getProject());
 
-            RContainer cont = findClassOrModule(moduleNameArg.getText(),
-                    ctrlClass.getProject());
-
-            if (cont instanceof RModule)
-                return RubyPsiUtil.getMethodWithPossibleZeroArgsByName(cont, methodName);
+                RMethod method = cont instanceof RModule ?
+                        RubyPsiUtil.getMethodWithPossibleZeroArgsByName(cont, methodName) : null;
+                if (method != null)
+                    return method;
+            }
         }
 
         return null;

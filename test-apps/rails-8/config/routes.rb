@@ -14,6 +14,7 @@ Rails.application.routes.draw do
   # Navigation to the action implementation
   get "parent-action", to: "books#parent_action"
   get "concern-action", to: "books#concern_action"
+  get "other-concern-action", to: "books#other_concern_action"
   get "private-action", to: "books#private_action"
   get "no-method", to: "books#no_method"
   get "no-controller", to: "no_controller#no_method"
