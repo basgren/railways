@@ -10,7 +10,6 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
-import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.stubs.StubIndex;
 import com.intellij.psi.util.PsiElementFilter;
@@ -33,8 +32,10 @@ import org.jetbrains.plugins.ruby.ruby.lang.psi.indexes.RubyClassModuleNameIndex
 import org.jetbrains.plugins.ruby.ruby.lang.psi.methodCall.RCall;
 import org.jetbrains.plugins.ruby.utils.NamingConventions;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -58,14 +59,25 @@ public class RailwaysPsiUtils {
         if ((app == null) || qualifiedClassName.isEmpty())
             return null;
 
+        return findControllerClass(app, List.of(qualifiedClassName));
+    }
+
+
+    /**
+     * @param names Possible full names of the class, the first existing one is used.
+     */
+    @Nullable
+    private static RClass findControllerClass(@NotNull RailsApp app, @NotNull List<String> names) {
         // Lookup in application controllers
-        RailsController ctrl = app.findController(qualifiedClassName);
-        if (ctrl != null)
-            return ctrl.getRClass();
+        for (String name : names) {
+            RailsController ctrl = app.findController(name);
+            if (ctrl != null)
+                return ctrl.getRClass();
+        }
 
         // If controller is not found among application classes, proceed with
         // global class lookup
-        RContainer cont = findClassOrModule(qualifiedClassName, app.getModule());
+        RContainer cont = findClassOrModule(names, app.getModule());
         return cont instanceof RClass ? (RClass)cont : null;
     }
 
@@ -105,12 +117,40 @@ public class RailwaysPsiUtils {
             if ((psiParentRef == null) || (psiParentRef.getName() == null))
                 return null;
 
-            currentClass = findControllerClass(app, psiParentRef.getName());
+            // The class itself is not declared yet when Ruby searches for its parent.
+            List<String> names = getPossibleNames(currentClass.getParent(), psiParentRef.getName());
+            names.remove(getQualifiedName(currentClass));
+
+            currentClass = findControllerClass(app, names);
             if (currentClass == null)
                 return null;
         }
 
         return null;
+    }
+
+
+    /**
+     * Returns full names a class or a module can have. Ruby searches for a short name in all enclosing modules
+     * before the top level, ex. "Base" inside of "module Admin" is "Admin::Base" or "Base".
+     *
+     * @param place Element where the name is used.
+     * @param name Name as it is written in the code.
+     */
+    @NotNull
+    private static List<String> getPossibleNames(@Nullable PsiElement place, @NotNull String name) {
+        List<String> result = new ArrayList<>();
+        if (name.startsWith("::")) {
+            result.add(name.substring(2));
+            return result;
+        }
+
+        for (PsiElement element = place; element != null && !(element instanceof PsiFile); element = element.getParent())
+            if (element instanceof RClass || element instanceof RModule)
+                result.add(getQualifiedName((RElementWithFQN) element) + "::" + name);
+
+        result.add(name);
+        return result;
     }
 
 
@@ -127,13 +167,24 @@ public class RailwaysPsiUtils {
     @Nullable
     public static RContainer findClassOrModule(@NotNull String qualifiedName,
                                                @NotNull Module module) {
+        return findClassOrModule(List.of(qualifiedName), module);
+    }
+
+
+    @Nullable
+    private static RContainer findClassOrModule(@NotNull List<String> names, @NotNull Module module) {
         // The scope with libraries has only source directories, which are usually not set in Rails modules.
         GlobalSearchScope moduleScope = module.getModuleContentWithDependenciesScope()
                 .union(module.getModuleWithDependenciesAndLibrariesScope(true));
-        RContainer result = findClassOrModule(qualifiedName, module.getProject(), moduleScope);
 
-        return result != null ? result : findClassOrModule(qualifiedName, module.getProject(),
-                GlobalSearchScope.allScope(module.getProject()));
+        for (GlobalSearchScope scope : List.of(moduleScope, GlobalSearchScope.allScope(module.getProject())))
+            for (String name : names) {
+                RContainer result = findClassOrModule(name, module.getProject(), scope);
+                if (result != null)
+                    return result;
+            }
+
+        return null;
     }
 
 
@@ -142,8 +193,10 @@ public class RailwaysPsiUtils {
         // Search should be performed using only class name, without modules.
         // For example, if we have Devise::SessionsController, we should search
         // for only 'SessionsController'
-        String[] classPath = qualifiedName.split("::");
-        String className = classPath[classPath.length - 1];
+        String className = qualifiedName.substring(qualifiedName.lastIndexOf(':') + 1);
+        // The name is not finished yet, ex. "Devise::".
+        if (className.isEmpty())
+            return null;
 
         Collection<RElementWithFQN> items = findClassesAndModules(className, project, scope);
 
@@ -269,7 +322,8 @@ public class RailwaysPsiUtils {
 
             // Unlike separate calls, the first module in the list of arguments has a priority.
             for (RPsiElement moduleNameArg : includeMethodCall.getArguments()) {
-                RContainer cont = findClassOrModule(moduleNameArg.getText(), app.getModule());
+                RContainer cont = findClassOrModule(getPossibleNames(ctrlClass, moduleNameArg.getText()),
+                        app.getModule());
 
                 RMethod method = cont instanceof RModule ?
                         RubyPsiUtil.getMethodWithPossibleZeroArgsByName(cont, methodName) : null;
@@ -279,20 +333,5 @@ public class RailwaysPsiUtils {
         }
 
         return null;
-    }
-
-    public static void logPsiParentChain(PsiElement elem) {
-        while (elem != null) {
-            if (elem instanceof PsiNamedElement) {
-                System.out.println(elem.getClass().getName() + " --> Name: " + ((PsiNamedElement)elem).getName());
-
-                if (elem instanceof RElementWithFQN)
-                    System.out.println(" ----- Class qualified name: " + getQualifiedName((RElementWithFQN)elem));
-
-            } else
-                System.out.println(elem.getClass().getName() + " --> No name");
-
-            elem = elem.getParent();
-        }
     }
 }
