@@ -15,11 +15,12 @@ import com.intellij.psi.stubs.StubIndex;
 import com.intellij.psi.util.PsiElementFilter;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.util.concurrency.AppExecutorUtil;
+import com.intellij.util.concurrency.annotations.RequiresBackgroundThread;
+import com.intellij.util.concurrency.annotations.RequiresReadLock;
 import net.bitpot.railways.routesView.RoutesView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
-import org.jetbrains.plugins.ruby.rails.items.RailsController;
 import org.jetbrains.plugins.ruby.ruby.codeInsight.resolve.scope.RElementWithFQN;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.RPsiElement;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.RubyPsiUtil;
@@ -68,15 +69,6 @@ public class RailwaysPsiUtils {
      */
     @Nullable
     private static RClass findControllerClass(@NotNull RailsApp app, @NotNull List<String> names) {
-        // Lookup in application controllers
-        for (String name : names) {
-            RailsController ctrl = app.findController(name);
-            if (ctrl != null)
-                return ctrl.getRClass();
-        }
-
-        // If controller is not found among application classes, proceed with
-        // global class lookup
         RContainer cont = findClassOrModule(names, app.getModule());
         return cont instanceof RClass ? (RClass)cont : null;
     }
@@ -203,9 +195,10 @@ public class RailwaysPsiUtils {
         for (RElementWithFQN item: items) {
             String name = getQualifiedName(item);
 
-            // Perform case insensitive comparison to avoid mess with acronyms.
-            if (qualifiedName.equalsIgnoreCase(name))
-                return (RContainer)item;
+            // Perform case insensitive comparison to avoid mess with acronyms. The index also has constants,
+            // ex. "Trackable = Module.new", they are not classes or modules for the IDE.
+            if (qualifiedName.equalsIgnoreCase(name) && item instanceof RContainer container)
+                return container;
         }
 
         return null;
@@ -271,6 +264,23 @@ public class RailwaysPsiUtils {
     }
 
 
+    /**
+     * Returns the class name of a controller, taking into account acronyms declared in the application,
+     * ex. "HTMLPagesController" for "html_pages". Should be called in background, as it reads Ruby code.
+     *
+     * @param shortName Name of the controller as it's written in routes, ex. "admin/users".
+     * @param module Module of the Rails application.
+     */
+    @RequiresBackgroundThread
+    @RequiresReadLock
+    public static String getControllerClassName(@NotNull String shortName, @NotNull Module module) {
+        return NamingConventions.toCamelCase(shortName + "_controller", module);
+    }
+
+
+    /**
+     * Returns the class name of a controller by common rules. Doesn't read any code.
+     */
     public static String getControllerClassNameByShortName(String shortName) {
         return StringUtil.join(getControllerClassPathByShortName(shortName), "::");
     }

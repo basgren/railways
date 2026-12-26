@@ -62,6 +62,22 @@ public class ControllerLookupTest extends RailsTestCase {
                 end
                 """);
 
+        addController("DynamicController", """
+                DynamicActions = Module.new do
+                  def dynamic
+                  end
+                end
+                LIMIT = 5
+
+                class DynamicController
+                  include FirstActions
+                  include DynamicActions
+                  include LIMIT
+                end
+                """);
+        addController("DynamicParentController",
+                "DynamicParent = Class.new(ParentController)\nclass DynamicParentController < DynamicParent\nend\n");
+
         // Such code is possible while it is being typed.
         addController("BrokenController", "class BrokenController\n  include ::\nend\n");
         addController("SelfController", "class SelfController < SelfController\nend\n");
@@ -122,6 +138,16 @@ public class ControllerLookupTest extends RailsTestCase {
 
     public void testUnfinishedInclude() {
         assertMethodIn("BrokenController", "index", null);
+    }
+
+
+    /**
+     * Constants are in the same index as classes and modules.
+     */
+    public void testConstantsInsteadOfClasses() {
+        assertMethodIn("DynamicController", "unknown", null);
+        assertMethodIn("DynamicController", "first", "first_actions.rb");
+        assertMethodIn("DynamicParentController", "unknown", null);
     }
 
 

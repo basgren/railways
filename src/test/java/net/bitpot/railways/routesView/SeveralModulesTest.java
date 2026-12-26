@@ -1,5 +1,7 @@
 package net.bitpot.railways.routesView;
 
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
@@ -8,8 +10,12 @@ import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiManager;
+import com.intellij.testFramework.IndexingTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.toolWindow.ToolWindowHeadlessManagerImpl;
 import net.bitpot.railways.SeveralModulesTestCase;
+import net.bitpot.railways.models.RequestMethods;
+import net.bitpot.railways.models.routes.SimpleRoute;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.classes.RClass;
@@ -62,6 +68,36 @@ public class SeveralModulesTest extends SeveralModulesTestCase {
 
         appendText(write(getRoot("first").resolve("config/routes/admin.rb"), "get '/admin', to: 'admin#index'\n"));
         assertTrue(pane.isRoutesInvalidated());
+    }
+
+
+    /**
+     * Rules are declared by "inflect.acronym", they can be different in every application.
+     */
+    public void testControllersWithAcronyms() throws Exception {
+        write(getRoot("first").resolve("config/initializers/inflections.rb"),
+                "ActiveSupport::Inflector.inflections(:en) do |inflect|\n" +
+                "  inflect.acronym 'HTML'\n  inflect.acronym 'API'\nend\n");
+        write(getRoot("first").resolve("app/controllers/api/html_pages_controller.rb"),
+                "class API::HTMLPagesController\n  def index\n  end\nend\n");
+        write(getRoot("shop").resolve("app/controllers/html_pages_controller.rb"),
+                "class HtmlPagesController\n  def index\n  end\nend\n");
+        IndexingTestUtil.waitUntilIndexesAreReady(getProject());
+
+        assertEquals("API::HTMLPagesController#index", findAction(first, "api/html_pages"));
+        assertEquals("HtmlPagesController#index", findAction(shop, "html_pages"));
+    }
+
+
+    private static String findAction(Module module, String controller) {
+        SimpleRoute route = new SimpleRoute(module, RequestMethods.GET, "/", "", controller, "index");
+
+        // Rules cannot be read in UI thread.
+        PlatformTestUtil.waitForFuture(ApplicationManager.getApplication().executeOnPooledThread(() ->
+                ReadAction.run(() -> route.updateActionStatus(RailsApp.fromModule(module)))), 10_000);
+
+        assertNotNull(controller, route.getActionInfo().getPsiMethod());
+        return route.getQualifiedActionTitle();
     }
 
 

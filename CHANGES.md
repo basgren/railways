@@ -59,6 +59,8 @@ Fixes:
   pressed again while the popup is opened
 * Fix inherited actions not being found if a parent class or a module is written without its namespace, or with
   leading `::`
+* Fix controllers with acronyms in their names not being found, ex. `HTMLPagesController`
+* Fix check of actions being stopped if a controller includes a constant instead of a module, ex. `Module.new`
 * Fix navigation to a parent class after an inherited action is overridden in a controller
 * Fix exception while `include ::` is being typed in a controller
 * Fix long text shown for mounted Rack objects, ex. `ActionCable.server`
