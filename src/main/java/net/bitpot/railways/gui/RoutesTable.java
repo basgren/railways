@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.*;
 import com.intellij.ui.PopupHandler;
 import com.intellij.ui.table.JBTable;
 import com.intellij.util.ArrayUtil;
+import com.intellij.util.ui.JBUI;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteTableModel;
 import org.jetbrains.annotations.NotNull;
@@ -23,6 +24,9 @@ import java.awt.event.MouseEvent;
  */
 public class RoutesTable extends JBTable implements UiDataProvider {
 
+    private static final int MIN_ROW_HEIGHT = 28;
+    private static final int ROW_PADDING = 10; // Sum of paddings above and below the text.
+
     /**
      * Constructs a default <code>JTable</code> that is initialized with a default
      * data model, a default column model, and a default selection
@@ -32,6 +36,21 @@ public class RoutesTable extends JBTable implements UiDataProvider {
         super();
 
         addMouseListener(new MyPopupHandler());
+
+        // Paint selected row as a solid line.
+        setIntercellSpacing(new Dimension(0, 0));
+    }
+
+
+    /**
+     * Is called when the table is created and every time when theme, font or scale of the IDE is changed.
+     */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+
+        int textHeight = getFontMetrics(getFont()).getHeight();
+        setRowHeight(Math.max(JBUI.scale(MIN_ROW_HEIGHT), textHeight + JBUI.scale(ROW_PADDING)));
     }
 
 

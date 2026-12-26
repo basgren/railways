@@ -35,7 +35,7 @@ public class RouteCellRenderer extends FilterHighlightRenderer {
 
         Route route = (Route) value;
 
-        setBorder(null);
+        initCell();
         setBackground(UIUtil.getTableBackground(selected, table.hasFocus()));
         setForeground(UIUtil.getTableForeground(selected, table.hasFocus()));
 

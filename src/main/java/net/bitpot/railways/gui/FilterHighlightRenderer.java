@@ -2,6 +2,7 @@ package net.bitpot.railways.gui;
 
 import com.intellij.ui.ColoredTableCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
+import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.UIUtil;
 import net.bitpot.railways.models.RoutesFilter;
 import org.jetbrains.annotations.NotNull;
@@ -33,7 +34,7 @@ public class FilterHighlightRenderer extends ColoredTableCellRenderer {
         if (value == null)
             return;
 
-        setBorder(null);
+        initCell();
         setBackground(UIUtil.getTableBackground(selected, table.hasFocus()));
         setForeground(UIUtil.getTableForeground(selected, table.hasFocus()));
 
@@ -44,6 +45,16 @@ public class FilterHighlightRenderer extends ColoredTableCellRenderer {
         } else {
             appendHighlighted(text, filter.findMatchedString(text));
         }
+    }
+
+
+    /**
+     * Sets common look of table cells. Paddings are set instead of a border, because a border
+     * doesn't move an icon.
+     */
+    protected void initCell() {
+        setBorder(null);
+        setIpad(JBUI.insets(0, 8));
     }
 
 

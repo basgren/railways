@@ -10,6 +10,7 @@ import com.intellij.ui.SearchTextField;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.table.JBTable;
+import com.intellij.util.ui.JBUI;
 import net.bitpot.railways.actions.UpdateRoutesListAction;
 import net.bitpot.railways.models.*;
 import net.bitpot.railways.models.routes.SimpleRoute;
@@ -23,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import javax.swing.event.*;
+import javax.swing.table.TableColumnModel;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -108,7 +110,7 @@ public class MainPanel {
         routesTable.setDefaultRenderer(Object.class,
                 new FilterHighlightRenderer(myTableModel.getFilter()));
 
-        routesTable.setRowHeight(20);
+        initColumnWidths();
 
         cardLayout = (CardLayout) (cardsPanel.getLayout());
 
@@ -118,6 +120,17 @@ public class MainPanel {
         showRouteInfo(null);
 
         initSplitter();
+    }
+
+
+    /**
+     * Sets initial proportions of columns. As the table fits the panel, only their ratio matters.
+     */
+    private void initColumnWidths() {
+        TableColumnModel columns = routesTable.getColumnModel();
+        columns.getColumn(RouteTableModel.COL_PATH).setPreferredWidth(JBUI.scale(450));
+        columns.getColumn(RouteTableModel.COL_ACTION).setPreferredWidth(JBUI.scale(350));
+        columns.getColumn(RouteTableModel.COL_NAME).setPreferredWidth(JBUI.scale(200));
     }
 
 

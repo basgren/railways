@@ -182,8 +182,8 @@
                         <constraints/>
                         <properties>
                           <rowMargin value="0"/>
-                          <showHorizontalLines value="true"/>
-                          <showVerticalLines value="true"/>
+                          <showHorizontalLines value="false"/>
+                          <showVerticalLines value="false"/>
                           <striped value="false"/>
                         </properties>
                       </component>

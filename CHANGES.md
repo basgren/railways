@@ -20,6 +20,7 @@ Railways - Change Notes
 * Fix outdated routes being shown after a project is opened
 * Fix routes handled by a lambda being shown as a mounted engine
 * Fix exception on loading built-in icons
+* Make the table of routes less dense
 * Replace deprecated and removed IDE and Ruby plugin API
 * Migrate build from Ant to Gradle (@mp3063)
 
