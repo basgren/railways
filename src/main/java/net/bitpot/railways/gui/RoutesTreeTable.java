@@ -26,6 +26,7 @@ import javax.swing.tree.TreePath;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Shows routes grouped by segments of their paths. The columns are the same as in the list.
@@ -192,7 +194,9 @@ public class RoutesTreeTable extends TreeTable implements UiDataProvider, Routes
      * @param canBeSelected Checks whether a node, which was selected before the update, can stay selected.
      */
     private void update(RouteTreeNode root, Predicate<RouteTreeNode> canBeSelected) {
-        List<NodeKey> selected = getSelectedNodes().stream().map(NodeKey::of).toList();
+        Set<NodeKey> selected = getSelectedNodes().stream().map(NodeKey::of).collect(Collectors.toSet());
+        // Otherwise the tree selects all these rows again every time when a node is expanded.
+        clearSelection();
 
         isUpdating = true;
         try {
@@ -249,10 +253,10 @@ public class RoutesTreeTable extends TreeTable implements UiDataProvider, Routes
     }
 
 
-    private void restoreSelection(List<NodeKey> keys, Predicate<RouteTreeNode> canBeSelected) {
-        List<TreePath> paths = keys.stream()
-                .map(key -> findPath(new TreePath(model.getRoot()), node -> key.equals(NodeKey.of(node))))
-                .filter(path -> path != null && canBeSelected.test(getLastNode(path))).toList();
+    private void restoreSelection(Set<NodeKey> keys, Predicate<RouteTreeNode> canBeSelected) {
+        List<TreePath> paths = new ArrayList<>();
+        if (!keys.isEmpty())
+            collectSelectedPaths(new TreePath(model.getRoot()), new HashSet<>(keys), canBeSelected, paths);
 
         // The first found route can be opened at once by Enter.
         if (paths.isEmpty() && filter.isActive()) {
@@ -265,15 +269,35 @@ public class RoutesTreeTable extends TreeTable implements UiDataProvider, Routes
     }
 
 
+    private void collectSelectedPaths(TreePath parent, Set<NodeKey> keys, Predicate<RouteTreeNode> canBeSelected,
+                                      List<TreePath> result) {
+        for (RouteTreeNode node : model.getVisibleChildren(getLastNode(parent))) {
+            TreePath path = parent.pathByAddingChild(node);
+            // Only the first one is selected if there are several nodes with the same key.
+            if (keys.remove(NodeKey.of(node)) && canBeSelected.test(node))
+                result.add(path);
+
+            collectSelectedPaths(path, keys, canBeSelected, result);
+        }
+    }
+
+
+    /**
+     * Selects nodes by a single event, as details of the selected route are updated by every one.
+     */
     private void select(List<TreePath> paths) {
         clearSelection();
+        getTree().expandPaths(paths.stream().map(TreePath::getParentPath).distinct().toList());
 
-        for (TreePath path : paths) {
-            getTree().expandPath(path.getParentPath());
-
-            int row = getTree().getRowForPath(path);
-            if (row >= 0)
-                addRowSelectionInterval(row, row);
+        getSelectionModel().setValueIsAdjusting(true);
+        try {
+            for (TreePath path : paths) {
+                int row = getTree().getRowForPath(path);
+                if (row >= 0)
+                    addRowSelectionInterval(row, row);
+            }
+        } finally {
+            getSelectionModel().setValueIsAdjusting(false);
         }
 
         if (getSelectedRow() >= 0)
@@ -300,9 +324,14 @@ public class RoutesTreeTable extends TreeTable implements UiDataProvider, Routes
 
 
     void expandAll() {
+        List<TreePath> selected = getSelectedPaths();
+        clearSelection();
+
         List<TreePath> paths = new ArrayList<>();
         collectPaths(new TreePath(model.getRoot()), node -> true, paths);
         getTree().expandPaths(paths);
+
+        select(selected);
     }
 
 
@@ -310,8 +339,28 @@ public class RoutesTreeTable extends TreeTable implements UiDataProvider, Routes
         List<TreePath> paths = new ArrayList<>();
         collectPaths(new TreePath(model.getRoot()), node -> true, paths);
 
+        // Selected routes are replaced by the rows they are hidden in.
+        List<TreePath> selected = getSelectedPaths().stream().map(RoutesTreeTable::getTopLevelPath).distinct().toList();
+        clearSelection();
+
         // Nested nodes should be collapsed before their parents.
         getTree().collapsePaths(paths.reversed());
+
+        select(selected);
+    }
+
+
+    private List<TreePath> getSelectedPaths() {
+        return Arrays.stream(getSelectedRows()).mapToObj(getTree()::getPathForRow).toList();
+    }
+
+
+    private static TreePath getTopLevelPath(TreePath path) {
+        TreePath result = path;
+        while (result.getPathCount() > 2)
+            result = result.getParentPath();
+
+        return result;
     }
 
 

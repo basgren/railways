@@ -1,5 +1,6 @@
 package net.bitpot.railways.models;
 
+import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.util.concurrency.annotations.RequiresReadLock;
 import net.bitpot.railways.gui.RailwaysIcons;
 import net.bitpot.railways.utils.RailwaysPsiUtils;
@@ -108,16 +109,12 @@ public class RailsActionInfo {
         }
 
         if (psiClass != null) {
-            if (psiMethod == null || !psiMethod.isValid()) {
-                psiMethod = RailwaysPsiUtils.findControllerMethod(app,
-                        psiClass, actionName);
-            } else {
-                // Even if psiMethod is valid, its name can be different - it
-                // usually happens when user edits method name - the psiElement
-                // is just updated.
-                if (!actionName.equals(psiMethod.getName()))
-                    psiMethod = null;
-            }
+            // Even if psiMethod is valid, its name can be different - it usually happens when user edits
+            // method name - the psiElement is just updated. A method from a parent class or a module can
+            // be overridden at any time, so it's always searched for again.
+            if (psiMethod == null || !psiMethod.isValid() || !actionName.equals(psiMethod.getName()) ||
+                    !PsiTreeUtil.isAncestor(psiClass, psiMethod, true))
+                psiMethod = RailwaysPsiUtils.findControllerMethod(app, psiClass, actionName);
         }
 
         data = new Data(psiClass, psiClass == null ? null : RailwaysPsiUtils.getQualifiedName(psiClass),

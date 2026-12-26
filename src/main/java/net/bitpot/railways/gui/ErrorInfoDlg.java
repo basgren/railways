@@ -44,12 +44,4 @@ public class ErrorInfoDlg extends JDialog {
         errorText.setText(text);
         errorText.setCaretPosition(0);
     }
-
-
-    public static void main(String[] args) {
-        ErrorInfoDlg dialog = new ErrorInfoDlg();
-        dialog.pack();
-        dialog.setVisible(true);
-        System.exit(0);
-    }
 }

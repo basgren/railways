@@ -162,12 +162,6 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
     }
 
 
-    @SuppressWarnings("unused")
-    public boolean removeListener(RoutesManagerListener listener) {
-        return listeners.remove(listener);
-    }
-
-
     /**
      * Returns current RouteList. Returned value is always valid RouteList
      * object, but this object is recreated each time routes are updated.

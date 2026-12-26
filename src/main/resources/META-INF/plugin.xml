@@ -33,7 +33,7 @@
 
     <change-notes><![CDATA[
 
-        <p><b>0.9.0</b><br/>
+        <p><b>1.0.0</b><br/>
         <ul>
             <li>Add support for IDE version 2026.3 and later</li>
             <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
@@ -55,6 +55,8 @@
                 neither a name nor a request method</li>
             <li>Fix actions not being found if a controller includes several modules</li>
             <li>Fix controllers of another application being opened if there are several ones in a project</li>
+            <li>Fix inherited actions not being found if a parent class is written without its namespace</li>
+            <li>Fix "Go to route action" popup being empty until the Routes panel is opened</li>
             <li>Fix Environment setting being ignored in recent Rails versions</li>
             <li>Fix visibility of engine routes not being restored after IDE restart</li>
             <li>Fix copy actions being enabled outside of the Routes panel</li>

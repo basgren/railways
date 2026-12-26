@@ -20,6 +20,7 @@ import net.bitpot.railways.parser.RailsRoutesParser;
 import net.bitpot.railways.routesView.RoutesView;
 import net.bitpot.railways.utils.TestUtils;
 
+import javax.swing.event.ListSelectionListener;
 import javax.swing.table.TableColumn;
 import java.awt.*;
 import java.awt.event.MouseEvent;
@@ -359,6 +360,59 @@ public class RoutesTreeTableTest extends BasePlatformTestCase {
 
         table.open(0);
         assertEquals(List.of("/old-books", "GET", "/:id"), getRows());
+    }
+
+
+    /**
+     * Details of the selected route are updated by every event, so the IDE hangs if there is an event for
+     * every selected row.
+     */
+    public void testManySelectedRoutes() {
+        RouteList routes = new RouteList();
+        for (int i = 0; i < 100; i++)
+            for (String suffix : new String[]{"", "/new", "/edit"})
+                routes.add(createRoute("/r" + i + suffix));
+
+        table.setRoutes(routes, "Big module");
+        table.expandAll();
+
+        assertSelectionEvents("filter", () -> filter.setFilterText("r"));
+        // Groups are not selected while something is being searched for.
+        assertEquals(300, table.getSelectedRowCount());
+
+        assertSelectionEvents("refresh", () -> table.setRoutes(routes, "Big module"));
+        assertEquals(400, table.getSelectedRowCount());
+
+        filter.setFilterText("");
+        assertSelectionEvents("collapse", table::collapseAll);
+        assertEquals(100, table.getSelectedRowCount());
+
+        assertSelectionEvents("expand", table::expandAll);
+        assertEquals(100, table.getSelectedRowCount());
+    }
+
+
+    private void assertSelectionEvents(String message, Runnable change) {
+        table.selectAll();
+
+        int[] count = new int[1];
+        ListSelectionListener listener = e -> count[0] += e.getValueIsAdjusting() ? 0 : 1;
+        table.getSelectionModel().addListSelectionListener(listener);
+        change.run();
+        table.getSelectionModel().removeListSelectionListener(listener);
+
+        assertTrue(message + ": " + count[0], count[0] <= 5);
+    }
+
+
+    public void testCollapseSelectsParent() throws Exception {
+        showExample();
+        table.selectRoute(key("GET", "/books/:id/edit(.:format)", "books#edit"));
+        table.collapseAll();
+
+        assertEquals(TOP_LEVEL, getRows());
+        assertEquals(1, table.getSelectedRowCount());
+        assertEquals("/books", getRows().get(table.getSelectedRow()));
     }
 
 

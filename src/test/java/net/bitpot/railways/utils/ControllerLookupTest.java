@@ -1,10 +1,17 @@
 package net.bitpot.railways.utils;
 
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.command.WriteCommandAction;
+import com.intellij.openapi.editor.Document;
+import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.progress.EmptyProgressIndicator;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressManager;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiDocumentManager;
 import net.bitpot.railways.RailsTestCase;
+import net.bitpot.railways.models.RequestMethods;
+import net.bitpot.railways.models.routes.SimpleRoute;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.plugins.ruby.rails.facet.RailsApp;
 import org.jetbrains.plugins.ruby.ruby.lang.psi.controlStructures.classes.RClass;
@@ -40,7 +47,23 @@ public class ControllerLookupTest extends RailsTestCase {
                 end
                 """);
 
+        addController("BaseController", "class BaseController\n  def top\n  end\nend\n");
+        addController("TopController", "class TopController < ::ParentController\nend\n");
+        myFixture.addFileToProject("app/controllers/concerns/admin/rel_actions.rb",
+                "module Admin\n  module RelActions\n    def from_nested_module\n    end\n  end\nend\n");
+        myFixture.addFileToProject("app/controllers/admin/base_controller.rb",
+                "module Admin\n  class BaseController < BaseController\n    def nested\n    end\n  end\nend\n");
+        myFixture.addFileToProject("app/controllers/admin/rel_controller.rb", """
+                module Admin
+                  class RelController < BaseController
+                    include RelActions
+                    include ::FirstActions
+                  end
+                end
+                """);
+
         // Such code is possible while it is being typed.
+        addController("BrokenController", "class BrokenController\n  include ::\nend\n");
         addController("SelfController", "class SelfController < SelfController\nend\n");
         addController("PingController", "class PingController < PongController\nend\n");
         addController("PongController", "class PongController < PingController\nend\n");
@@ -78,6 +101,50 @@ public class ControllerLookupTest extends RailsTestCase {
     public void testCyclicInheritance() {
         assertMethodIn("SelfController", "index", null);
         assertMethodIn("PingController", "index", null);
+    }
+
+
+    /**
+     * Ruby searches for a class in the enclosing modules at first.
+     */
+    public void testShortNamesInsideOfModule() {
+        assertMethodIn("Admin::RelController", "nested", "base_controller.rb");
+        assertMethodIn("Admin::RelController", "top", "base_controller.rb");
+        assertMethodIn("Admin::RelController", "from_nested_module", "rel_actions.rb");
+    }
+
+
+    public void testNamesFromTopLevel() {
+        assertMethodIn("TopController", "inherited", "parent_controller.rb");
+        assertMethodIn("Admin::RelController", "first", "first_actions.rb");
+    }
+
+
+    public void testUnfinishedInclude() {
+        assertMethodIn("BrokenController", "index", null);
+    }
+
+
+    public void testInheritedActionIsOverridden() {
+        SimpleRoute route = new SimpleRoute(getModule(), RequestMethods.GET, "/books", "books", "books", "inherited");
+        assertEquals("parent_controller.rb", updateAndGetMethodFile(route));
+
+        VirtualFile file = myFixture.findFileInTempDir("app/controllers/books_controller.rb");
+        WriteCommandAction.runWriteCommandAction(getProject(), () -> {
+            Document document = FileDocumentManager.getInstance().getDocument(file);
+            document.insertString(document.getText().indexOf("  def index"), "  def inherited\n  end\n\n");
+            PsiDocumentManager.getInstance(getProject()).commitDocument(document);
+        });
+
+        assertEquals("books_controller.rb", updateAndGetMethodFile(route));
+    }
+
+
+    private String updateAndGetMethodFile(SimpleRoute route) {
+        return ReadAction.compute(() -> {
+            route.updateActionStatus(RailsApp.fromModule(getModule()));
+            return route.getActionInfo().getPsiMethod().getContainingFile().getName();
+        });
     }
 
 
