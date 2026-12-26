@@ -15,6 +15,7 @@ import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.routes.SimpleRoute;
 
 import java.awt.datatransfer.DataFlavor;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Actions can be invoked by a shortcut from any place of the IDE, not only from the Routes panel.
@@ -47,6 +48,39 @@ public class ActionsTest extends BasePlatformTestCase {
         DataContext context = createContext(createRoute("books"), "Not a route");
 
         assertCopied("railways.copyRouteName", context, "books");
+    }
+
+
+    public void testCopyNameSkipsRoutesWithoutName() {
+        Route unnamed = new SimpleRoute(getModule(), RequestMethods.POST, "/books", "", "books", "create");
+
+        assertFalse(isEnabled("railways.copyRouteName", createContext(unnamed)));
+        assertTrue(isEnabled("railways.copyRoutePath", createContext(unnamed)));
+        assertCopied("railways.copyRouteName", createContext(unnamed, createRoute("users")), "users");
+    }
+
+
+    public void testGoToAction() {
+        AtomicInteger openedCount = new AtomicInteger();
+        Route route = new Route(getModule(), RequestMethods.GET, "/books", "books") {
+            @Override
+            public boolean canNavigate() {
+                return true;
+            }
+
+            @Override
+            public void navigate(boolean requestFocus) {
+                openedCount.incrementAndGet();
+            }
+        };
+
+        assertTrue(isEnabled("railways.goToAction", createContext(route)));
+        getAction("railways.goToAction").actionPerformed(createEvent("railways.goToAction", createContext(route)));
+        assertEquals(1, openedCount.get());
+
+        assertFalse("Two routes", isEnabled("railways.goToAction", createContext(route, route)));
+        assertFalse("Nothing to open", isEnabled("railways.goToAction", createContext(createRoute("books"))));
+        assertFalse("Not a route", isEnabled("railways.goToAction", createContext("Not a route")));
     }
 
 

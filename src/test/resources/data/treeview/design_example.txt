@@ -1,0 +1,20 @@
+        Prefix Verb   URI Pattern                       Controller#Action
+          root GET    /                                 books#index
+         books GET    /books(.:format)                  books#index
+               POST   /books(.:format)                  books#create
+      new_book GET    /books/new(.:format)              books#new
+          book GET    /books/:id(.:format)              books#show
+               PATCH  /books/:id(.:format)              books#update
+               PUT    /books/:id(.:format)              books#update
+               DELETE /books/:id(.:format)              books#destroy
+     edit_book GET    /books/:id/edit(.:format)         books#edit
+ book_comments GET    /books/:book_id/comments(.:format) comments#index
+               POST   /books/:book_id/comments(.:format) comments#create
+     api_books GET    /api/books(.:format)              api/books#index
+     no_method GET    /no-method(.:format)              books#no_method
+     old_books GET    /old-books(.:format)              redirect(301, /books)
+          blog        /blog                             Blog::Engine
+                      /*unmatched(.:format)             books#file
+
+Routes for Blog::Engine:
+ posts GET  /posts(.:format) blog/posts#index

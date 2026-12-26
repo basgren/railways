@@ -123,6 +123,33 @@ public class RoutesManagerTest extends RailsTestCase {
     }
 
 
+    public void testRoutesAreNotLoadedAfterCancel() {
+        runInUIThread(() -> {
+            manager.updateRouteList();
+            manager.cancelRoutesUpdate();
+        });
+
+        waitForState(RoutesManager.UPDATED);
+        assertFalse(manager.hasLoadedRoutes());
+        assertEquals(PanelState.NOT_LOADED, PanelState.of(manager));
+    }
+
+
+    public void testFailedUpdateKeepsRoutes() {
+        runInUIThread(() -> manager.updateRouteList());
+        waitForState(RoutesManager.UPDATED);
+
+        setLoader(() -> createOutput("Could not find gem 'rails'\n", "", 7));
+        runInUIThread(() -> manager.updateRouteList());
+
+        waitForState(RoutesManager.ERROR);
+        assertEquals(1, manager.getRouteList().size());
+        assertEquals("route1", manager.getRouteList().get(0).getRouteName());
+        assertTrue(manager.hasLoadedRoutes());
+        assertEquals(PanelState.REFRESH_ERROR, PanelState.of(manager));
+    }
+
+
     public void testUnknownTask() {
         // The output of Rails 8.1.
         setLoader(() -> createOutput("\u001B[1mUnrecognized command \"nosuch\" " +
@@ -162,6 +189,20 @@ public class RoutesManagerTest extends RailsTestCase {
 
         waitForState(RoutesManager.UPDATED);
         assertEmpty(manager.getRouteList());
+        assertTrue(manager.hasLoadedRoutes());
+    }
+
+
+    public void testApplicationWithoutRoutesPrintsWarnings() {
+        runInUIThread(() -> manager.updateRouteList());
+        waitForState(RoutesManager.UPDATED);
+
+        setLoader(() -> createOutput("You don't have any routes defined!\n",
+                "DEPRECATION WARNING: something is deprecated\n", 0));
+        runInUIThread(() -> manager.updateRouteList());
+
+        waitFor("routes are removed", () -> manager.getRouteList().isEmpty());
+        assertEquals(PanelState.NO_ROUTES, PanelState.of(manager));
     }
 
 

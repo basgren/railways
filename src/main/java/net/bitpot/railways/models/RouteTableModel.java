@@ -1,9 +1,10 @@
 package net.bitpot.railways.models;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.table.AbstractTableModel;
-import java.util.Collections;
+import java.util.List;
 
 /**
  * Table models.
@@ -15,16 +16,20 @@ public class RouteTableModel extends AbstractTableModel {
     public final static int COL_NAME        = 2;
 
     private RouteList myRouteList;
+    private List<Route> orderedRoutes = List.of();
+    private boolean alphabetical = false;
     private final RouteList filteredRoutes;
     private final RoutesFilter filter;
+    private int totalRoutesCount = 0;
+    private int hiddenMatchesCount = 0;
 
 
-    public RouteTableModel() {
+    public RouteTableModel(@NotNull RoutesFilter filter) {
         myRouteList = new RouteList();
         filteredRoutes = new RouteList();
 
-        filter = new RoutesFilter(this);
-        filterChanged();
+        this.filter = filter;
+        filter.addListener(this::filterChanged);
     }
 
 
@@ -33,6 +38,26 @@ public class RouteTableModel extends AbstractTableModel {
             routes = new RouteList();
 
         this.myRouteList = routes;
+        updateOrder();
+    }
+
+
+    /**
+     * Sets the order of routes.
+     *
+     * @param value True to sort routes by paths, false to show them in the order of declaration.
+     */
+    public void setAlphabetical(boolean value) {
+        if (alphabetical == value)
+            return;
+
+        alphabetical = value;
+        updateOrder();
+    }
+
+
+    private void updateOrder() {
+        orderedRoutes = alphabetical ? RouteSorter.sort(myRouteList) : myRouteList;
         filterChanged();
     }
 
@@ -95,18 +120,19 @@ public class RouteTableModel extends AbstractTableModel {
     }
 
 
-    void filterChanged() {
-        // Here we should update model.
+    private void filterChanged() {
         filteredRoutes.clear();
+        totalRoutesCount = 0;
+        hiddenMatchesCount = 0;
 
-        if (!filter.isFilterActive()) {
-            filteredRoutes.setSize(myRouteList.size());
-            Collections.copy(filteredRoutes, myRouteList);
-        } else {
-            // Filter all elements
-            for (Route route : myRouteList)
-                if (filter.match(route))
-                    filteredRoutes.add(route);
+        for (Route route : orderedRoutes) {
+            if (filter.isShown(route))
+                totalRoutesCount++;
+
+            if (filter.match(route))
+                filteredRoutes.add(route);
+            else if (filter.matchSearch(route))
+                hiddenMatchesCount++;
         }
 
         this.fireTableDataChanged();
@@ -123,11 +149,19 @@ public class RouteTableModel extends AbstractTableModel {
 
 
     /**
-     * Returns total number of routes that was successfully parsed.
-     *
-     * @return Number of parsed routes.
+     * Returns number of routes which match the filter, but are hidden together with all routes of
+     * mounted engines.
+     */
+    public int getHiddenMatchesCount() {
+        return hiddenMatchesCount;
+    }
+
+
+    /**
+     * Returns number of routes which are shown if nothing is searched for. Hidden routes of mounted
+     * engines are not counted.
      */
     public int getTotalRoutesCount() {
-        return myRouteList.size();
+        return totalRoutesCount;
     }
 }

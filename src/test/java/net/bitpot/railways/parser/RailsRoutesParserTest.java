@@ -272,7 +272,7 @@ public class RailsRoutesParserTest
         Route actual = routes.get(0);
 
         assertEquals(RedirectRoute.class, actual.getClass());
-        assertEquals("/books", actual.getActionTitle());
+        assertEquals("redirect to /books", actual.getActionTitle());
     }
 
     @Test
@@ -282,7 +282,7 @@ public class RailsRoutesParserTest
         Route actual = routes.get(0);
 
         assertEquals(RedirectRoute.class, actual.getClass());
-        assertEquals("/posts#test", actual.getActionTitle());
+        assertEquals("redirect to /posts#test", actual.getActionTitle());
     }
 
 

@@ -78,6 +78,9 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
     private final RailsRoutesParser parser;
     private RouteList routeList = new RouteList();
 
+    // The list of routes was successfully loaded at least once.
+    private boolean routesLoaded = false;
+
     // Rails module
     private final Module module;
 
@@ -176,6 +179,21 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
     }
 
 
+    private void setRouteList(@NotNull RouteList routes) {
+        routeList = routes;
+        routesLoaded = true;
+    }
+
+
+    /**
+     * Returns true if routes have been successfully loaded at least once, so the route list shows
+     * the routes of the application, even if there are none of them.
+     */
+    public boolean hasLoadedRoutes() {
+        return routesLoaded;
+    }
+
+
     /**
      * Initializes route list. Does nothing if cache is disabled.
      * When cache is enabled, tries to get routes from cache and if not found
@@ -189,7 +207,7 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
         if (cachedRoutes == null || cachedRoutes.isEmpty())
             updateRouteList();
         else {
-            routeList = cachedRoutes;
+            setRouteList(cachedRoutes);
             setState(UPDATED);
         }
     }
@@ -404,7 +422,7 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
      * @param routesMTime Modification time of the routes files when the task was started.
      */
     private void parseRakeRoutesOutput(@NotNull ProcessOutput output, long routesMTime) {
-        routeList = parser.parse(output.getStdout(), output.getStderr(), output.getExitCode());
+        RouteList newRoutes = parser.parse(output.getStdout(), output.getStderr(), output.getExitCode());
 
         // After routes parsing we can have several situations:
         // 1. parser contains routes and isErrorReported = false. Everything is OK.
@@ -412,9 +430,11 @@ public class RoutesManager implements PersistentStateComponent<RoutesManager.Sta
         // 3. parser contains routes and isErrorReported = true. In the most cases it's warnings (deprecation etc),
         //    so everything is OK.
         // TODO: possibly, we should report about warnings somehow.
-        if (routeList.isEmpty() && parser.isErrorReported()) {
+        if (newRoutes.isEmpty() && parser.isErrorReported()) {
+            // The previous routes are kept: they are more useful than an empty list.
             setState(ERROR);
         } else {
+            setRouteList(newRoutes);
             cacheOutput(output.getStdout(), routesMTime);
             setState(UPDATED);
         }

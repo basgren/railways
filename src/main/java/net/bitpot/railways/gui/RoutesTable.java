@@ -1,18 +1,22 @@
 package net.bitpot.railways.gui;
 
+import com.intellij.ide.ui.UISettings;
 import com.intellij.openapi.actionSystem.*;
-import com.intellij.ui.PopupHandler;
 import com.intellij.ui.table.JBTable;
-import com.intellij.util.ArrayUtil;
 import com.intellij.util.ui.JBUI;
 import net.bitpot.railways.models.Route;
+import net.bitpot.railways.models.RouteKey;
 import net.bitpot.railways.models.RouteTableModel;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.TableModelEvent;
 import java.awt.*;
-import java.awt.event.MouseEvent;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -26,6 +30,12 @@ public class RoutesTable extends JBTable implements UiDataProvider {
 
     private static final int MIN_ROW_HEIGHT = 28;
     private static final int ROW_PADDING = 10; // Sum of paddings above and below the text.
+    private static final int COMPACT_MODE_REDUCTION = 2; // The same as in trees of the IDE.
+
+    // The model already has new data when the selection is reset, so selected routes are remembered
+    // beforehand. Is null while the superclass is being constructed.
+    private List<RouteKey> selectedKeys = List.of();
+    private boolean isDataChanging = false;
 
     /**
      * Constructs a default <code>JTable</code> that is initialized with a default
@@ -35,7 +45,7 @@ public class RoutesTable extends JBTable implements UiDataProvider {
     RoutesTable() {
         super();
 
-        addMouseListener(new MyPopupHandler());
+        addMouseListener(new RoutesPopupHandler(this));
 
         // Paint selected row as a solid line.
         setIntercellSpacing(new Dimension(0, 0));
@@ -43,14 +53,72 @@ public class RoutesTable extends JBTable implements UiDataProvider {
 
 
     /**
-     * Is called when the table is created and every time when theme, font or scale of the IDE is changed.
+     * Is called when the table is created and every time when theme, font, scale or density
+     * of the IDE is changed.
      */
     @Override
     public void updateUI() {
         super.updateUI();
 
-        int textHeight = getFontMetrics(getFont()).getHeight();
-        setRowHeight(Math.max(JBUI.scale(MIN_ROW_HEIGHT), textHeight + JBUI.scale(ROW_PADDING)));
+        setRowHeight(calculateRowHeight(this));
+    }
+
+
+    /**
+     * Returns height of a row for the current font, scale and density of the IDE.
+     */
+    private static int calculateRowHeight(@NotNull JTable table) {
+        int textHeight = table.getFontMetrics(table.getFont()).getHeight();
+        int reduction = UISettings.getInstance().getCompactMode() ? COMPACT_MODE_REDUCTION : 0;
+
+        return Math.max(JBUI.scale(MIN_ROW_HEIGHT - reduction), textHeight + JBUI.scale(ROW_PADDING - reduction));
+    }
+
+
+    @Override
+    public void valueChanged(ListSelectionEvent e) {
+        super.valueChanged(e);
+
+        if (!isDataChanging)
+            selectedKeys = getSelectedRoutes().stream().map(RouteKey::of).toList();
+    }
+
+
+    /**
+     * Keeps selection when routes are filtered or refreshed.
+     */
+    @Override
+    public void tableChanged(TableModelEvent e) {
+        boolean isAllDataChanged = e == null || e.getLastRow() == Integer.MAX_VALUE;
+        if (!isAllDataChanged || selectedKeys == null || selectedKeys.isEmpty()) {
+            super.tableChanged(e);
+            return;
+        }
+
+        List<RouteKey> keys = selectedKeys;
+        isDataChanging = true;
+        try {
+            super.tableChanged(e);
+            restoreSelection(keys);
+        } finally {
+            isDataChanging = false;
+        }
+
+        selectedKeys = getSelectedRoutes().stream().map(RouteKey::of).toList();
+    }
+
+
+    private void restoreSelection(List<RouteKey> keys) {
+        // Several routes can have the same key, so only the first one is selected.
+        Set<RouteKey> remaining = new HashSet<>(keys);
+        RouteTableModel model = (RouteTableModel) getModel();
+
+        for (int row = 0; row < getRowCount() && !remaining.isEmpty(); row++)
+            if (remaining.remove(RouteKey.of(model.getRoute(convertRowIndexToModel(row)))))
+                addRowSelectionInterval(row, row);
+
+        if (getSelectedRow() >= 0)
+            scrollRectToVisible(getCellRect(getSelectedRow(), 0, true));
     }
 
 
@@ -61,76 +129,49 @@ public class RoutesTable extends JBTable implements UiDataProvider {
      */
     @Override
     public void uiDataSnapshot(@NotNull DataSink sink) {
-        sink.set(PlatformDataKeys.SELECTED_ITEMS, getSelectedRoutes());
-        sink.set(PlatformDataKeys.SELECTED_ITEM, getSelectedRoute());
-    }
+        List<Route> routes = getSelectedRoutes();
 
-
-    @Nullable
-    private Route getSelectedRoute() {
-        int selectedId = convertRowIndexToModel(getSelectedRow());
-        if (selectedId < 0)
-            return null;
-
-        return ((RouteTableModel) getModel()).getRoute(selectedId);
+        sink.set(PlatformDataKeys.SELECTED_ITEMS, routes.toArray());
+        sink.set(PlatformDataKeys.SELECTED_ITEM, routes.isEmpty() ? null : routes.get(0));
     }
 
 
     @NotNull
-    private Route[] getSelectedRoutes() {
+    public List<Route> getSelectedRoutes() {
         RouteTableModel model = (RouteTableModel) getModel();
-        int[] selectedRows = getSelectedRows();
 
-        Route[] selectedRoutes = new Route[selectedRows.length];
-
-        for(int i = 0; i < selectedRows.length; i++) {
-            selectedRoutes[i] =
-                    model.getRoute(convertRowIndexToModel(selectedRows[i]));
-        }
-
-        return selectedRoutes;
+        return Arrays.stream(getSelectedRows())
+                .mapToObj(row -> model.getRoute(convertRowIndexToModel(row)))
+                .toList();
     }
 
 
-    private class MyPopupHandler extends PopupHandler {
+    /**
+     * Selects the route and scrolls to it.
+     *
+     * @return False if the route is not found among the shown ones.
+     */
+    public boolean selectRoute(@NotNull RouteKey key) {
+        RouteTableModel model = (RouteTableModel) getModel();
 
-        @Override
-        public void mousePressed(MouseEvent e) {
-            handleRightClick(e);
-            super.mousePressed(e);
-        }
-
-        @Override
-        public void mouseReleased(MouseEvent e) {
-            handleRightClick(e);
-            super.mouseReleased(e);
-        }
-
-        private void handleRightClick(MouseEvent e) {
-            if (!SwingUtilities.isRightMouseButton(e) || !e.isPopupTrigger())
-                return;
-
-            // Before showing the popup, we should update selection properly:
-            //  * if right-clicked on existing selection - do nothing.
-            //  * if clicked outside current selection - clear it and select
-            //    only item that was clicked.
-            int clickedRowIndex = rowAtPoint(e.getPoint());
-            boolean isSelectionClicked =
-                    ArrayUtil.indexOf(getSelectedRows(), clickedRowIndex) >= 0;
-
-            if (!isSelectionClicked && clickedRowIndex >= 0 &&
-                    clickedRowIndex < getRowCount()) {
-                setRowSelectionInterval(clickedRowIndex, clickedRowIndex);
+        for (int row = 0; row < getRowCount(); row++)
+            if (key.equals(RouteKey.of(model.getRoute(convertRowIndexToModel(row))))) {
+                setRowSelectionInterval(row, row);
+                scrollRectToVisible(getCellRect(row, 0, true));
+                return true;
             }
-        }
 
-        @Override
-        public void invokePopup(Component comp, int x, int y) {
-            ActionManager actMgr = ActionManager.getInstance();
-            ActionGroup group = (ActionGroup) ActionManager.getInstance().getAction("railways.PopupMenu");
+        return false;
+    }
 
-            ActionPopupMenu popupMenu = actMgr.createActionPopupMenu("RailwaysPopupMenu", group);
-            popupMenu.getComponent().show(comp, x, y);
-        }
+
+    /**
+     * Opens action of the route.
+     *
+     * @param row Index of the row, does nothing if there is no such row.
+     */
+    public void open(int row) {
+        if (row >= 0 && row < getRowCount())
+            ((RouteTableModel) getModel()).getRoute(convertRowIndexToModel(row)).navigate(false);
     }
 }

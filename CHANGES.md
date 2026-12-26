@@ -3,27 +3,57 @@ Railways - Change Notes
 
 ### 0.9.0 (unreleased)
 
+Important:
+
 * Add support of IDE version 2026.3 and later. Earlier IDE versions are not supported by this release
 * Support RubyMine and IntelliJ IDEA (with the Ruby plugin) by a single plugin. It replaces
   the separate "Railways for IDEA" plugin, which should be uninstalled
+
+New Routes panel:
+
+* Rework layout of the Routes panel: the search field is wider, columns depend on the width of the
+  panel, details of the selected route are compact and can be hidden
+* Filter routes by request method: select methods in the menu of the search field or type them before
+  the text, ex. `POST /books`
+* Add history of searches to the search field
+* Open the first found route by Enter, start typing in the list to search
+* Sort the list of routes alphabetically: see "Sort" in the "View Options" menu
+* Columns of actions and names can be hidden in the "View Options" menu or in the context menu of
+  the table header
+* Replace "Hide Mounted Routes" button with "Engine Routes" option in the "View Options" menu
+* Keep the list of routes and the selected route while routes are being refreshed, or if they cannot be
+  refreshed
+* Show an error instead of an empty list if routes cannot be retrieved
+* Add "Go to Action" to the context menu
+* Show the order of the selected route in its details
+* Don't show `(.:format)` in paths
+* Make the table of routes less dense. Rows are lower if Compact Mode of the IDE is enabled
+* New icons of the Routes panel, redirects and unknown actions
+* New icons of request methods. PUT and PATCH are now different, HEAD, OPTIONS and other rare
+  methods are not shown as any method anymore
+
+Fixes:
+
 * Fix Routes panel not being shown when Rails is detected after the project is opened, or when
   several projects are opened (#54, #55)
 * Fix Environment setting being ignored in recent Rails versions
 * Fix missing routes with capital letters in the name, and with neither a name nor a request method
-* Fix actions not being found if a controller includes several modules
-* Fix endless search of an action if a controller is inherited from itself
-* Fix "Hide Mounted Routes" option and selected module not being restored after IDE restart
-* Fix closed projects being kept in memory
-* Fix copy actions being enabled outside of the Routes panel
-* Fix automatic update of routes being cancelled if routes are changed during the update
-* Show an error instead of an empty list if routes cannot be retrieved
-* Fix outdated routes being shown after a project is opened
 * Fix routes handled by a lambda being shown as a mounted engine
+* Fix actions not being found if a controller includes several modules
+* Fix controllers and concerns of another application being opened, if several applications in a project
+  have classes with the same name
+* Fix endless search of an action if a controller is inherited from itself
+* Fix visibility of engine routes and selected module not being restored after IDE restart
+* Fix automatic update of routes being cancelled if routes are changed during the update
+* Fix outdated routes being shown after a project is opened
+* Fix copy actions being enabled outside of the Routes panel
+* Fix exception on copying a path of 9 characters without a format, ex. `/settings`
+* Fix colors of routes not being updated when the theme is changed
+* Fix closed projects being kept in memory
 * Fix exception on loading built-in icons
-* Make the table of routes less dense
-* New icons of the Routes panel and "Hide Mounted Routes" button
-* New icons of request methods. PUT and PATCH are now different, HEAD, OPTIONS and other rare
-  methods are not shown as any method anymore
+
+Under the hood:
+
 * Replace deprecated and removed IDE and Ruby plugin API
 * Migrate build from Ant to Gradle (@mp3063)
 

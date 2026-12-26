@@ -15,9 +15,6 @@ import org.jetbrains.annotations.NotNull;
  * Updates the list of routes.
  */
 public class UpdateRoutesListAction extends AnAction implements DumbAware {
-    // Presentation is stored to be used when asynchronous action icon needs to be updated.
-    private static Presentation updateBtnPresentation = null;
-
 
     @Override
     public void actionPerformed(@NotNull AnActionEvent e) {
@@ -29,12 +26,8 @@ public class UpdateRoutesListAction extends AnAction implements DumbAware {
 
         if (rm.isUpdating())
             rm.cancelRoutesUpdate();
-        else {
-            if (rm.updateRouteList()) {
-                updateBtnPresentation = e.getPresentation();
-                updatePresentation(project, e.getPresentation());
-            }
-        }
+        else
+            rm.updateRouteList();
     }
 
 
@@ -45,12 +38,6 @@ public class UpdateRoutesListAction extends AnAction implements DumbAware {
     }
 
 
-    public static void updateIcon(@NotNull Project project) {
-        if (updateBtnPresentation != null)
-            updatePresentation(project, updateBtnPresentation);
-    }
-
-
     private static void updatePresentation(@NotNull Project project,
                                            Presentation presentation) {
         RoutesManager rm = RoutesView.getInstance(project).getCurrentRoutesManager();
@@ -58,12 +45,12 @@ public class UpdateRoutesListAction extends AnAction implements DumbAware {
 
         if (rm.isUpdating()) {
             presentation.setIcon(RailwaysIcons.SUSPEND);
-            presentation.setText("Cancel Route List Update");
-            presentation.setDescription("Stops updating the list of routes");
+            presentation.setText("Cancel");
+            presentation.setDescription("Stop loading routes");
         } else {
             presentation.setIcon(RailwaysIcons.UPDATE);
-            presentation.setText("Update Route List");
-            presentation.setDescription("Update the list of routes");
+            presentation.setText("Refresh Routes");
+            presentation.setDescription("Load the list of routes again");
         }
     }
 

@@ -1,20 +1,15 @@
 package net.bitpot.railways.gui;
 
-import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.util.ui.UIUtil;
-import net.bitpot.railways.models.RailsActionInfo;
 import net.bitpot.railways.models.RequestMethods;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteTableModel;
 import net.bitpot.railways.models.requestMethods.RequestMethod;
 import net.bitpot.railways.models.RoutesFilter;
-import net.bitpot.railways.models.routes.SimpleRoute;
-import net.bitpot.railways.parser.route.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
-import java.util.List;
 
 
 public class RouteCellRenderer extends FilterHighlightRenderer {
@@ -46,63 +41,25 @@ public class RouteCellRenderer extends FilterHighlightRenderer {
         if (modelCol == RouteTableModel.COL_ACTION) {
             renderRouteAction(route);
         } else {
-            renderRoutePath(route);
+            renderRoutePath(table, route);
         }
     }
 
 
     private void renderRouteAction(Route route) {
-        String tooltipText = null;
-        RailsActionInfo action = null;
-
-        // Set icons and hints
-        if (route instanceof SimpleRoute) {
-            action = ((SimpleRoute)route).getActionInfo();
-
-            if (action.getPsiMethod() == null)
-                tooltipText = action.getPsiClass() != null ?
-                        "Cannot find action declaration" :
-                        "Cannot find controller declaration";
-        }
-
         setIcon(route.getActionIcon());
-        setToolTipText(tooltipText);
-
-        // Now append text taking into account colors and highlighting.
-        String highlightedText = getFilter().findMatchedString(route.getActionTitle());
-        List<TextChunk> chunks = RouteActionParser.getInstance().highlight(
-                route.getActionChunks(), highlightedText);
-
-        for(TextChunk chunk: chunks) {
-            SimpleTextAttributes textAttrs;
-
-            if (action != null &&
-                    ((chunk.getType() == RouteActionChunk.CONTAINER &&
-                    action.getPsiClass() == null) ||
-                    (chunk.getType() == RouteActionChunk.ACTION &&
-                            action.getPsiMethod() == null))) {
-
-                textAttrs = chunk.isHighlighted() ?
-                        RailwaysColors.DISABLED_ITEM_HL_ATTR :
-                        RailwaysColors.DISABLED_ITEM_ATTR;
-            } else
-                textAttrs = chunk.getTextAttrs();
-
-            append(chunk.getText(), textAttrs);
-        }
+        setToolTipText(RouteTextPainter.getActionTooltip(route));
+        RouteTextPainter.appendAction(this, route, getFilter());
     }
 
 
-    private void renderRoutePath(Route route) {
-        String highlightedText = getFilter().findMatchedString(route.getPath());
-        List<TextChunk> chunks = RoutePathParser.getInstance().highlight(
-                route.getPathChunks(), highlightedText);
-
-        for(TextChunk chunk: chunks)
-            append(chunk.getText(), chunk.getTextAttrs());
+    private void renderRoutePath(JTable table, Route route) {
+        boolean isActionVisible = table.convertColumnIndexToView(RouteTableModel.COL_ACTION) >= 0;
+        boolean isNameVisible = table.convertColumnIndexToView(RouteTableModel.COL_NAME) >= 0;
 
         RequestMethod method = route.getRequestMethod();
         setIcon(method.getIcon());
-        setToolTipText((method == RequestMethods.ANY ? "Any method" : method.getName()) + " " + route.getPath());
+        setToolTipText((method == RequestMethods.ANY ? "Any method" : method.getName()) + " " + route.getShortPath());
+        RouteTextPainter.appendPath(this, route, getFilter(), isActionVisible, isNameVisible);
     }
 }

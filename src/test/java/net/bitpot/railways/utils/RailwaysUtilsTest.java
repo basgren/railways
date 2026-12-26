@@ -32,4 +32,9 @@ public class RailwaysUtilsTest {
         assertEquals("/books", result);
     }
 
+    @Test
+    public void test_stripRequestFormat_pathIsOneCharShorterThanFormat() {
+        assertEquals("/settings", RailwaysUtils.stripRequestFormat("/settings"));
+    }
+
 }

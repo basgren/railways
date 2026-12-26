@@ -1,340 +1,404 @@
 package net.bitpot.railways.gui;
 
-import com.intellij.openapi.actionSystem.*;
-import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.icons.AllIcons;
+import com.intellij.openapi.Disposable;
+import com.intellij.openapi.actionSystem.ActionManager;
+import com.intellij.openapi.actionSystem.ActionToolbar;
+import com.intellij.openapi.actionSystem.DefaultActionGroup;
+import com.intellij.openapi.actionSystem.IdeActions;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.editor.colors.EditorColorsManager;
+import com.intellij.openapi.project.DumbAwareAction;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.wm.IdeFocusManager;
+import com.intellij.ui.AnimatedIcon;
 import com.intellij.ui.DocumentAdapter;
+import com.intellij.ui.EditorNotificationPanel;
 import com.intellij.ui.HyperlinkLabel;
+import com.intellij.ui.JBColor;
 import com.intellij.ui.JBSplitter;
+import com.intellij.ui.OnePixelSplitter;
+import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.SearchTextField;
+import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.JBLabel;
-import com.intellij.ui.components.JBScrollPane;
-import com.intellij.ui.table.JBTable;
+import com.intellij.ui.components.ProgressBarLoadingDecorator;
+import com.intellij.ui.components.SearchFieldWithExtension;
+import com.intellij.util.ui.JBDimension;
 import com.intellij.util.ui.JBUI;
-import net.bitpot.railways.actions.UpdateRoutesListAction;
-import net.bitpot.railways.models.*;
-import net.bitpot.railways.models.routes.SimpleRoute;
-import net.bitpot.railways.parser.RailsRoutesParser;
+import com.intellij.util.ui.NamedColorUtil;
+import com.intellij.util.ui.StatusText;
+import net.bitpot.railways.actions.MethodFilterGroup;
+import net.bitpot.railways.models.Route;
+import net.bitpot.railways.models.RouteKey;
+import net.bitpot.railways.models.RouteList;
+import net.bitpot.railways.models.RouteTableModel;
+import net.bitpot.railways.models.RoutesFilter;
+import net.bitpot.railways.routesView.PanelState;
 import net.bitpot.railways.routesView.RoutesManager;
 import net.bitpot.railways.routesView.RoutesView;
 import net.bitpot.railways.routesView.RoutesViewPane;
 import net.bitpot.railways.utils.RailwaysUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.TestOnly;
 
 import javax.swing.*;
-import javax.swing.event.*;
-import javax.swing.table.TableColumnModel;
+import javax.swing.event.DocumentEvent;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
- *
+ * Contents of the Routes tool window. The toolbar is above the routes if the tool window is on the
+ * left or on the right, and to the left of them if it's at the bottom.
  */
 public class MainPanel {
 
-    @SuppressWarnings("unused")
-    private static final Logger log = Logger.getInstance(MainPanel.class.getName());
+    /**
+     * Menu which is opened by a right click on headers of columns.
+     */
+    public static final String COLUMNS_MENU_PLACE = "RailwaysColumnsMenu";
 
-    // Names of cards for main panel that contains several pages.
-    // Names should be the same as specified in GUI designer for appropriate panels.
-    private final static String ROUTES_CARD_NAME = "routesCard"; // Main page with routes table.
-    private final static String INFO_CARD_NAME = "infoCard"; // Panel with message/error information.
+    static final String COUNTER_NAME = "Railways.RoutesCounter";
 
-    private final static String NO_INFO = "-";
+    // Texts are stored by the platform and are the same in all projects.
+    static final String HISTORY_KEY = "Railways.SearchHistory";
+    private static final int HISTORY_SIZE = 10;
 
-    private static final int LINK_OPEN_SETTINGS = 1;
-    private static final int LINK_SHOW_STACKTRACE = 2;
-
-
-    private final RouteTableModel myTableModel;
-
-    private JPanel rootPanel;
-    private JBTable routesTable;
-    private JPanel cardsPanel;
-    private HyperlinkLabel infoLink;
-    private JLabel infoLbl;
-    private JLabel routesCounterLbl;
-
-
-    private JPanel routeInfoPanel;
-    private HyperlinkLabel actionLbl;
-    private JLabel nameLbl;
-    private JLabel methodLbl;
-    private JLabel routeLbl;
-    private JPanel topPanel;
-    private JPanel actionsPanel;
-    private JBScrollPane routesScrollPane;
-    private JPanel mainRoutePanel;
-    private JBLabel environmentLbl;
-    private SearchTextField searchField;
-
-
-    private final CardLayout cardLayout;
-    private boolean routesHidden = false;
-
+    static final String TOOLBAR_PLACE = "RailwaysToolbar";
+    private static final String FILTER_PLACE = "RailwaysFilter";
+    private static final String DETAILS_PROPORTION_KEY = "Railways.DetailsProportion";
+    private static final float DEFAULT_DETAILS_PROPORTION = 0.73f;
+    private static final int MIN_DETAILS_WIDTH = 200;
+    private static final int MIN_ROUTES_WIDTH = 350;
 
     private final Project project;
 
+    private final RoutesFilter filter = new RoutesFilter();
+    private final RouteTableModel tableModel = new RouteTableModel(filter);
+    private final RoutesTable routesTable = new RoutesTable();
+
+    private final JPanel rootPanel = new JPanel(new BorderLayout());
+    private final JPanel routesPanel = new JPanel(new BorderLayout());
+    private final SearchTextField filterField = new SearchTextField(HISTORY_KEY);
+    private final JBLabel counterLabel = new JBLabel();
+    private final EditorNotificationPanel errorPanel =
+            new EditorNotificationPanel(EditorNotificationPanel.Status.Error);
+    private final HyperlinkLabel errorDetailsLink =
+            errorPanel.createActionLabel("Show details", this::showErrorDetails);
+    private final HyperlinkLabel errorSettingsLink =
+            errorPanel.createActionLabel("Configure…", this::openSettings);
+    private final JPanel errorPanelWrapper = new JPanel(new BorderLayout());
+    private final RouteDetailsPanel detailsPanel = new RouteDetailsPanel();
+
+    // Thin strip above the routes, the same as in the Git log.
+    private final ProgressBarLoadingDecorator progress;
+
+    private final RouteColumnsController tableColumns;
+
+    private RoutesView.State settings = new RoutesView.State();
+
+    @Nullable private ActionToolbar toolbar;
+    @Nullable private ActionToolbar viewToolbar;
+    @Nullable private Boolean isVertical;
+    private boolean isDetailsVisible = true;
+
     // A pane that is used as a data source for the Routes panel.
-    private RoutesViewPane myDataSource = null;
+    @Nullable private RoutesViewPane dataSource;
+    @Nullable private RouteList routes;
+    @Nullable private Object routesOwner;
+    private final Map<Object, RouteKey> selectedRoutes = new WeakHashMap<>();
+    private PanelState state = PanelState.NOT_LOADED;
 
-    // Contains route which information is shown in the info panel.
-    // Contains null if no route is selected.
-    private Route currentRoute;
-
-    private int infoLinkAction;
-
-    private JBSplitter mySplitter;
+    // Errors of these managers were closed by a user, so they are not shown until the next update.
+    private final Set<RoutesManager> closedErrors = Collections.newSetFromMap(new WeakHashMap<>());
 
 
-    public MainPanel(Project project) {
+    public MainPanel(@NotNull Project project, @NotNull Disposable parentDisposable) {
         this.project = project;
 
-        initToolbar();
+        JPanel tablePanel = new JPanel(new BorderLayout());
+        progress = new ProgressBarLoadingDecorator(tablePanel, parentDisposable, 0);
+        progress.setLoadingText("");
 
-        // Init handlers after everything is initialized
-        initHandlers();
+        routesTable.setModel(tableModel);
+        routesTable.setDefaultRenderer(Route.class, new RouteCellRenderer(filter));
+        routesTable.setDefaultRenderer(Object.class, new FilterHighlightRenderer(filter));
+        tableColumns = new RouteColumnsController(routesTable, () -> settings);
 
-        myTableModel = new RouteTableModel();
-        routesTable.setModel(myTableModel);
+        tablePanel.setOpaque(false);
+        tablePanel.add(ScrollPaneFactory.createScrollPane(routesTable, true), BorderLayout.CENTER);
 
-        myTableModel.addTableModelListener(e -> updateCounterLabel());
+        initTable();
+        initFilterField();
+        initErrorPanel();
+        initRoutesPanel();
 
-        routesTable.setDefaultRenderer(Route.class,
-                new RouteCellRenderer(myTableModel.getFilter()));
+        initKeyboard(parentDisposable);
 
-        routesTable.setDefaultRenderer(Object.class,
-                new FilterHighlightRenderer(myTableModel.getFilter()));
+        filter.addListener(this::onFilterChanged);
 
-        initColumnWidths();
+        // Text of the details is not created again by itself, unlike cells of the tables.
+        ApplicationManager.getApplication().getMessageBus().connect(parentDisposable)
+                .subscribe(EditorColorsManager.TOPIC, scheme -> refresh());
 
-        cardLayout = (CardLayout) (cardsPanel.getLayout());
-
-        updateCounterLabel();
-
-        // Update route info panel
-        showRouteInfo(null);
-
-        initSplitter();
+        setOrientation(true);
+        applyState();
     }
 
 
-    /**
-     * Sets initial proportions of columns. As the table fits the panel, only their ratio matters.
-     */
-    private void initColumnWidths() {
-        TableColumnModel columns = routesTable.getColumnModel();
-        columns.getColumn(RouteTableModel.COL_PATH).setPreferredWidth(JBUI.scale(450));
-        columns.getColumn(RouteTableModel.COL_ACTION).setPreferredWidth(JBUI.scale(350));
-        columns.getColumn(RouteTableModel.COL_NAME).setPreferredWidth(JBUI.scale(200));
-    }
-
-
-    private void createUIComponents() {
-        routesTable = new RoutesTable();
-        nameLbl = new LabelWithCopy();
-
-        routeLbl = new LabelWithCopy();
-        ((LabelWithCopy)routeLbl).setCopyFormatter(RailwaysUtils.STRIP_REQUEST_FORMAT);
-
-        this.searchField = new SearchTextField(false);
-    }
-
-
-    /**
-     * Initializes splitter that divides routes table and info panel.
-     * We do this manually as there were difficulties with UI designer and
-     * the splitter.
-     */
-    private void initSplitter() {
-        // Remove required components from main panel
-        mainRoutePanel.remove(routeInfoPanel);
-        mainRoutePanel.remove(routesScrollPane);
-
-        mySplitter = new JBSplitter(true, 0.8f);
-
-        mySplitter.setHonorComponentsMinimumSize(true);
-        mySplitter.setAndLoadSplitterProportionKey("Railways.SplitterProportion");
-        mySplitter.setOpaque(false);
-        mySplitter.setShowDividerControls(false);
-        mySplitter.setShowDividerIcon(false);
-
-        mySplitter.setFirstComponent(routesScrollPane);
-        mySplitter.setSecondComponent(routeInfoPanel);
-
-        mainRoutePanel.add(mySplitter, BorderLayout.CENTER);
-    }
-
-
-    public void setOrientation(boolean isVertical) {
-        mySplitter.setOrientation(isVertical);
-    }
-
-
-    /**
-     * Hides panel with route list and shows panel with information message.
-     *
-     * @param message Message to show.
-     */
-    private void showMessagePanel(String message, @Nullable String envName) {
-        infoLbl.setText(message);
-        environmentLbl.setText("Environment: " + (envName == null ? "Default" : envName));
-        environmentLbl.setVisible(true);
-        infoLink.setVisible(false);
-        routesHidden = true;
-        updateCounterLabel();
-        setControlsEnabled(false);
-
-        cardLayout.show(cardsPanel, INFO_CARD_NAME);
-    }
-
-
-    /**
-     * Hides routes panel and shows panel with error message and with link that shows dialog with error details
-     */
-    private void showErrorPanel(int parserError) {
-        if (parserError == RailsRoutesParser.ERROR_RAKE_TASK_NOT_FOUND) {
-            RoutesManager.State settings = myDataSource.getRoutesManager().getState();
-            infoLbl.setText("Rake task '" + settings.routesTaskName + "' is not found.");
-            infoLink.setHyperlinkText("Configure");
-            infoLinkAction = LINK_OPEN_SETTINGS;
-
-            AnAction act = ActionManager.getInstance().getAction("railways.settingsAction");
-            infoLink.setIcon(act.getTemplatePresentation().getIcon());
-        } else {
-            infoLbl.setText("Failed to load routes");
-            infoLink.setHyperlinkText("Show details");
-            infoLinkAction = LINK_SHOW_STACKTRACE;
-            infoLink.setIcon(null);
-        }
-
-
-        infoLink.setVisible(true);
-        environmentLbl.setVisible(false);
-        routesCounterLbl.setVisible(false);
-        routesHidden = true;
-        updateCounterLabel();
-        setControlsEnabled(false);
-
-        cardLayout.show(cardsPanel, INFO_CARD_NAME);
-    }
-
-
-    /**
-     * Show panel that contains routes table, hiding any other panel (information or error).
-     */
-    private void showRoutesPanel() {
-        routesHidden = false;
-        updateCounterLabel();
-        setControlsEnabled(true);
-
-        routesCounterLbl.setVisible(true);
-        cardLayout.show(cardsPanel, ROUTES_CARD_NAME);
-    }
-
-
-    private void initHandlers() {
-        // When filter field text is changed, routes table will be refiltered.
-        searchField.addDocumentListener(new DocumentAdapter() {
-            @Override
-            protected void textChanged(@NotNull DocumentEvent e) {
-                myTableModel.getFilter().setFilterText(searchField.getText());
-            }
-        });
-
-        // Register mouse handler to handle double-clicks.
-        // Double clicking a row will navigate to the action of selected route.
+    private void initTable() {
         routesTable.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    JTable target = (JTable) e.getSource();
-                    navigateToViewRow(target.rowAtPoint(e.getPoint()));
-                }
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e))
+                    routesTable.open(routesTable.rowAtPoint(e.getPoint()));
             }
         });
-
 
         routesTable.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    JTable target = (JTable) e.getSource();
-                    navigateToViewRow(target.getSelectedRow());
+                    routesTable.open(routesTable.getSelectedRow());
+                    e.consume();
+                }
+            }
+
+            // Text typed in the table goes to the filter.
+            @Override
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (e.isControlDown() || e.isAltDown() || e.isMetaDown() || c == KeyEvent.CHAR_UNDEFINED ||
+                        Character.isISOControl(c) || Character.isWhitespace(c))
+                    return;
+
+                filterField.setText(filterField.getText() + c);
+                filterField.requestFocusInWindow();
+                e.consume();
+            }
+        });
+
+        routesTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                updateDetails();
+        });
+    }
+
+
+    private void initFilterField() {
+        filterField.setHistorySize(HISTORY_SIZE);
+        filterField.getTextEditor().getEmptyText().setText("Path, action or name");
+        filterField.addDocumentListener(new DocumentAdapter() {
+            @Override
+            protected void textChanged(@NotNull DocumentEvent e) {
+                filter.setFilterText(filterField.getText());
+            }
+        });
+
+        counterLabel.setName(COUNTER_NAME);
+        counterLabel.setForeground(NamedColorUtil.getInactiveTextColor());
+        counterLabel.setBorder(JBUI.Borders.empty(0, 4));
+    }
+
+
+    private void initKeyboard(Disposable parentDisposable) {
+        DumbAwareAction.create(e -> filterField.requestFocusInWindow())
+                .registerCustomShortcutSet(ActionManager.getInstance().getAction(IdeActions.ACTION_FIND)
+                        .getShortcutSet(), rootPanel, parentDisposable);
+
+        filterField.addKeyboardListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_DOWN && routesTable.getRowCount() > 0) {
+                    if (routesTable.getSelectedRow() < 0)
+                        routesTable.setRowSelectionInterval(0, 0);
+
+                    routesTable.requestFocusInWindow();
+                    e.consume();
+                } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    // It's also added by the field itself when the focus is lost.
+                    filterField.addCurrentTextToHistory();
+                    routesTable.open(routesTable.getSelectedRow());
+                    e.consume();
                 }
             }
         });
+    }
 
-        // Bind handler that
-        routesTable.getSelectionModel().addListSelectionListener(
-                new RouteSelectionListener(routesTable));
 
-        infoLink.addHyperlinkListener(e -> {
-            RoutesManager rm = RoutesView.getInstance(project).getCurrentRoutesManager();
-            if (rm == null)
-                return;
+    private void onFilterChanged() {
+        // The first found route can be opened at once by Enter.
+        if (filter.isActive() && routesTable.getSelectedRow() < 0 && routesTable.getRowCount() > 0)
+            routesTable.setRowSelectionInterval(0, 0);
 
-            if (infoLinkAction == LINK_OPEN_SETTINGS) {
-                RailwaysUtils.invokeAction("railways.settingsAction", project);
-            } else {
-                RailwaysUtils.showErrorInfo(rm);
-            }
+        updateDetails();
+        updateMessages();
+    }
+
+
+    private void initErrorPanel() {
+        errorPanel.setCloseAction(() -> {
+            RoutesManager manager = getRoutesManager();
+            if (manager != null)
+                closedErrors.add(manager);
+
+            setErrorVisible(false);
         });
 
-        actionLbl.addHyperlinkListener(e -> {
-            if (currentRoute != null)
-                currentRoute.navigate(false);
-        });
+        errorPanelWrapper.setBorder(JBUI.Borders.empty(0, 8, 8, 8));
+        errorPanelWrapper.setOpaque(false);
+        errorPanelWrapper.add(errorPanel, BorderLayout.CENTER);
+    }
+
+
+    private void setErrorVisible(boolean visible) {
+        errorPanel.setVisible(visible);
+        errorPanelWrapper.setVisible(visible);
+    }
+
+
+    private void initRoutesPanel() {
+        JPanel filterPanel = new JPanel(new BorderLayout());
+        filterPanel.setBorder(JBUI.Borders.empty(4, 8));
+        filterPanel.setOpaque(false);
+        filterPanel.add(new SearchFieldWithExtension(createMethodFilter(), filterField), BorderLayout.CENTER);
+        filterPanel.add(counterLabel, BorderLayout.EAST);
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
+        topPanel.add(filterPanel, BorderLayout.NORTH);
+        topPanel.add(errorPanelWrapper, BorderLayout.CENTER);
+
+        routesPanel.setOpaque(false);
+        routesPanel.add(topPanel, BorderLayout.NORTH);
+        routesPanel.add(progress.getComponent(), BorderLayout.CENTER);
+        routesPanel.setMinimumSize(new JBDimension(MIN_ROUTES_WIDTH, 0));
+
+        detailsPanel.setMinimumSize(new JBDimension(MIN_DETAILS_WIDTH, 0));
     }
 
 
     /**
-     * Navigates to a route in specified viewRow, if row exists.
-     * @param viewRow Row index which contains route to navigate to.
+     * Arranges the components. Can be called very often, so it does nothing if the orientation is
+     * the same: components lose the focus and mouse clicks when they are added again.
+     *
+     * @param isVertical True if the tool window is on the left or on the right.
      */
-    private void navigateToViewRow(int viewRow) {
-        if (viewRow < 0)
+    public void setOrientation(boolean isVertical) {
+        if (this.isVertical != null && this.isVertical == isVertical)
             return;
 
-        int row = routesTable.convertRowIndexToModel(viewRow);
-        myTableModel.getRoute(row).navigate(false);
+        this.isVertical = isVertical;
+        Component focusOwner = IdeFocusManager.getInstance(project).getFocusOwner();
+        boolean restoreFocus = focusOwner != null && SwingUtilities.isDescendingFrom(focusOwner, routesPanel);
+
+        rootPanel.removeAll();
+
+        JPanel toolbarPanel = new JPanel(new BorderLayout());
+        toolbarPanel.setOpaque(false);
+
+        if (isVertical) {
+            toolbar = createToolbar(true, "railways.MainToolbar");
+            viewToolbar = createToolbar(true, "railways.ViewToolbar");
+            toolbarPanel.add(toolbar.getComponent(), BorderLayout.CENTER);
+            toolbarPanel.add(viewToolbar.getComponent(), BorderLayout.EAST);
+
+            toolbarPanel.setBorder(JBUI.Borders.empty(0, 5));
+            detailsPanel.setBorder(JBUI.Borders.compound(
+                    JBUI.Borders.customLineTop(JBColor.border()), JBUI.Borders.empty(8, 12)));
+
+            rootPanel.add(toolbarPanel, BorderLayout.NORTH);
+            rootPanel.add(routesPanel, BorderLayout.CENTER);
+            rootPanel.add(detailsPanel, BorderLayout.SOUTH);
+        } else {
+            toolbar = createToolbar(false, "railways.MainToolbar", "railways.ViewToolbar");
+            viewToolbar = null;
+            toolbarPanel.add(toolbar.getComponent(), BorderLayout.CENTER);
+
+            toolbarPanel.setBorder(JBUI.Borders.customLineRight(JBColor.border()));
+            detailsPanel.setBorder(JBUI.Borders.empty(8, 12));
+
+            JBSplitter splitter = new OnePixelSplitter(false, DEFAULT_DETAILS_PROPORTION);
+            splitter.setAndLoadSplitterProportionKey(DETAILS_PROPORTION_KEY);
+            splitter.setHonorComponentsMinimumSize(true);
+            splitter.setFirstComponent(routesPanel);
+            splitter.setSecondComponent(detailsPanel);
+
+            rootPanel.add(toolbarPanel, BorderLayout.WEST);
+            rootPanel.add(splitter, BorderLayout.CENTER);
+        }
+
+        rootPanel.revalidate();
+        rootPanel.repaint();
+
+        if (restoreFocus)
+            focusOwner.requestFocusInWindow();
     }
 
 
-    private void setControlsEnabled(boolean value) {
-        searchField.setEnabled(value);
-        routesCounterLbl.setEnabled(value);
+    private JComponent createMethodFilter() {
+        ActionToolbar result = ActionManager.getInstance().createActionToolbar(FILTER_PLACE,
+                new DefaultActionGroup(new MethodFilterGroup(filter)), true);
+        result.setTargetComponent(rootPanel);
+        result.setMinimumButtonSize(new JBDimension(22, 22));
+        result.setReservePlaceAutoPopupIcon(false);
+
+        JComponent component = result.getComponent();
+        component.setBorder(JBUI.Borders.empty());
+        component.setOpaque(false);
+        return component;
+    }
+
+
+    private ActionToolbar createToolbar(boolean isHorizontal, String... groupIds) {
+        ActionManager actionManager = ActionManager.getInstance();
+
+        // Registered groups are shared by all projects, so they are not changed.
+        DefaultActionGroup group = new DefaultActionGroup();
+        for (String id : groupIds) {
+            group.addSeparator();
+            group.add(actionManager.getAction(id));
+        }
+
+        ActionToolbar result = actionManager.createActionToolbar(TOOLBAR_PLACE, group, isHorizontal);
+        result.setTargetComponent(rootPanel);
+        result.setReservePlaceAutoPopupIcon(false);
+        return result;
     }
 
 
     /**
-     * Updates text of routes counter label. Sets text to undefined when routes
-     * list is not visible (info or error panels are shown)
+     * Sets settings of the view. They are stored by RoutesView.
      */
-    private void updateCounterLabel() {
-        if (routesHidden)
-            routesCounterLbl.setText("--/--");
-        else
-            routesCounterLbl.setText(String.format("%d/%d",
-                    myTableModel.getRowCount(), myTableModel.getTotalRoutesCount()));
+    public void setSettings(@NotNull RoutesView.State settings) {
+        this.settings = settings;
+        updateColumns();
+        updateSorting();
     }
 
 
-    private void initToolbar() {
-        ActionManager am = ActionManager.getInstance();
+    /**
+     * Should be called when settings of columns are changed.
+     */
+    public void updateColumns() {
+        tableColumns.update();
+    }
 
-        // The toolbar is registered in plugin.xml
-        ActionGroup actionGroup = (ActionGroup) am.getAction("railways.MainToolbar");
 
-        // Create railways toolbar.
-        ActionToolbar toolbar = am.createActionToolbar("RailwaysToolbar", actionGroup, true);
-
-        toolbar.setTargetComponent(actionsPanel);
-        actionsPanel.add(toolbar.getComponent(), BorderLayout.CENTER);
+    /**
+     * Should be called when settings of sorting are changed.
+     */
+    public void updateSorting() {
+        tableModel.setAlphabetical(settings.listAlphabetical);
     }
 
 
@@ -343,80 +407,9 @@ public class MainPanel {
     }
 
 
-    /**
-     * Shows additional info in information panel.
-     *
-     * @param route Route which info should be showed or nil if info should be
-     *              hidden.
-     */
-    private void showRouteInfo(@Nullable Route route) {
-        currentRoute = route;
-
-        if (route == null) {
-            routeLbl.setText(NO_INFO);
-            methodLbl.setText(NO_INFO);
-            methodLbl.setIcon(null);
-
-            actionLbl.setText(NO_INFO);
-            actionLbl.setIcon(null);
-
-            nameLbl.setText(NO_INFO);
-        } else {
-            routeLbl.setText(route.getPath());
-            nameLbl.setText(route.getRouteName());
-
-            methodLbl.setText(route.getRequestMethod().getName());
-            methodLbl.setIcon(route.getRequestMethod().getIcon());
-
-            actionLbl.setIcon(route.getActionIcon());
-            actionLbl.setToolTipText(null);
-
-            if (route.canNavigate())
-                actionLbl.setHyperlinkText(route.getQualifiedActionTitle());
-            else
-                actionLbl.setText(route.getQualifiedActionTitle());
-
-            if (route instanceof SimpleRoute) {
-                RailsActionInfo action = ((SimpleRoute)route).getActionInfo();
-
-                if (action.getPsiMethod() != null)
-                    actionLbl.setToolTipText("Go to action declaration");
-
-                else if (action.getPsiClass() != null)
-                    actionLbl.setToolTipText("Go to controller declaration");
-
-                else
-                    actionLbl.setToolTipText("Cannot find controller declaration");
-            }
-        }
-
-        routeInfoPanel.revalidate();
-        routeInfoPanel.repaint();
-    }
-
-
-    // ----------------------------------------
-    //         Railways event handlers
-
-
-
-    public void setUpdatedRoutes(RouteList routeList) {
-        myTableModel.setRoutes(routeList);
-        showRoutesPanel();
-        UpdateRoutesListAction.updateIcon(project);
-    }
-
-
-    public void showLoadingMessage() {
-        RoutesManager.State settings = myDataSource.getRoutesManager().getState();
-        showMessagePanel("Running `rake " + settings.routesTaskName + "`...",
-                settings.environment);
-    }
-
-
-    public void showRoutesUpdateError(int parserError) {
-        showErrorPanel(parserError);
-        UpdateRoutesListAction.updateIcon(project);
+    @NotNull
+    public RoutesFilter getRouteFilter() {
+        return filter;
     }
 
 
@@ -426,55 +419,251 @@ public class MainPanel {
      *
      * @param dataSource A pane which data should be displayed in the tool window.
      */
-    public void setDataSource(RoutesViewPane dataSource) {
-        if (myDataSource == dataSource) return;
-
-        myDataSource = dataSource;
-
-        RouteList routes =
-                (dataSource != null) ? dataSource.getRoutesManager().getRouteList() : null;
-        myTableModel.setRoutes(routes);
+    public void setDataSource(@NotNull RoutesViewPane dataSource) {
+        this.dataSource = dataSource;
     }
 
 
+    @Nullable
+    private RoutesManager getRoutesManager() {
+        return dataSource == null ? null : dataSource.getRoutesManager();
+    }
+
+
+    /**
+     * Shows routes. Selection is kept if the same route is in the new list.
+     *
+     * @param owner Module the routes belong to.
+     */
+    public void setRoutes(@NotNull RouteList newRoutes, @Nullable Object owner) {
+        if (routes == newRoutes)
+            return;
+
+        RouteKey selected = null;
+        if (owner != routesOwner) {
+            // Every module has its own selected route.
+            List<Route> previous = routesTable.getSelectedRoutes();
+            selectedRoutes.put(routesOwner, previous.size() == 1 ? RouteKey.of(previous.get(0)) : null);
+            selected = selectedRoutes.get(owner);
+            routesTable.clearSelection();
+        }
+
+        routes = newRoutes;
+        routesOwner = owner;
+        tableModel.setRoutes(newRoutes);
+        if (selected != null)
+            routesTable.selectRoute(selected);
+
+        updateDetails();
+        updateMessages();
+    }
+
+
+    /**
+     * Shows what happens with the list of routes.
+     */
+    public void showState(@NotNull PanelState newState) {
+        state = newState;
+        applyState();
+        updateToolbars();
+    }
+
+
+    // Doesn't update the toolbars, as their actions use RoutesView, which can be still being created.
+    private void applyState() {
+        RoutesManager manager = getRoutesManager();
+        if (state.isUpdating())
+            closedErrors.remove(manager);
+
+        boolean isTaskNotFound = state == PanelState.REFRESH_TASK_NOT_FOUND;
+        errorPanel.setText(isTaskNotFound ? getTaskNotFoundMessage() : "Could not refresh routes");
+        errorSettingsLink.setVisible(isTaskNotFound);
+        errorDetailsLink.setVisible(!isTaskNotFound);
+        setErrorVisible(state.isRefreshError() && !closedErrors.contains(manager));
+
+        if (state.isUpdating())
+            progress.startLoading(false);
+        else
+            progress.stopLoading();
+
+        detailsPanel.setVisible(isDetailsVisible && state.hasRoutes());
+        updateMessages();
+    }
+
+
+    private void updateToolbars() {
+        if (toolbar != null)
+            toolbar.updateActionsAsync();
+        if (viewToolbar != null)
+            viewToolbar.updateActionsAsync();
+    }
+
+
+    /**
+     * Shows or hides details of the selected route. They are always hidden if there are no routes.
+     */
+    public void setDetailsVisible(boolean value) {
+        if (isDetailsVisible == value)
+            return;
+
+        isDetailsVisible = value;
+        detailsPanel.setVisible(isDetailsVisible && state.hasRoutes());
+    }
+
+
+    @TestOnly
+    boolean isProgressShown() {
+        return progress.isLoading();
+    }
+
+
+    /**
+     * Repaints routes after their actions are found or changed.
+     */
     public void refresh() {
-        // Use fireTableRowsUpdated to avoid full tree refresh and to keep selection.
-        if (myTableModel.getRowCount() > 0)
-            myTableModel.fireTableRowsUpdated(0, myTableModel.getRowCount() - 1);
+        // Use fireTableRowsUpdated to avoid full refresh and to keep selection.
+        if (tableModel.getRowCount() > 0)
+            tableModel.fireTableRowsUpdated(0, tableModel.getRowCount() - 1);
 
         // Icon and title of the selected route could have changed too.
-        if (currentRoute != null)
-            showRouteInfo(currentRoute);
-    }
-
-    public RoutesFilter getRouteFilter() {
-        return myTableModel.getFilter();
+        updateDetails();
     }
 
 
-    private class RouteSelectionListener implements ListSelectionListener {
-        private final JTable table;
+    private void updateDetails() {
+        List<Route> selected = routesTable.getSelectedRoutes();
+        // The list can be sorted, so the order is taken from the original one.
+        int order = selected.size() == 1 && routes != null ? routes.indexOf(selected.get(0)) + 1 : 0;
+        detailsPanel.showRoutes(selected, order);
+    }
 
 
-        public RouteSelectionListener(JTable table) {
-            this.table = table;
+    private void updateMessages() {
+        updateCounter();
+        updateEmptyText();
+    }
+
+
+    private void updateCounter() {
+        counterLabel.setVisible(state.isUpdating() || state.hasRoutes());
+
+        if (state.isUpdating()) {
+            counterLabel.setIcon(AnimatedIcon.Default.INSTANCE);
+            counterLabel.setText("");
+            counterLabel.setToolTipText("Loading");
+            return;
         }
 
+        int total = tableModel.getTotalRoutesCount();
 
-        @Override
-        public void valueChanged(ListSelectionEvent e) {
-            if (e.getValueIsAdjusting())
-                return;
+        counterLabel.setIcon(null);
+        counterLabel.setText(filter.isActive() ? tableModel.getRowCount() + "/" + total : String.valueOf(total));
+        counterLabel.setToolTipText(filter.isActive() ? "Found routes / all routes" : "All routes");
+    }
 
-            RouteTableModel model = (RouteTableModel) table.getModel();
 
-            int id = table.convertRowIndexToModel(table.getSelectedRow());
-            Route route = null;
+    /**
+     * Updates the message that is shown if the table is empty.
+     */
+    private void updateEmptyText() {
+        fillEmptyText(routesTable.getEmptyText());
+        routesTable.repaint();
+    }
 
-            if (id >= 0)
-                route = model.getRoute(id);
 
-            showRouteInfo(route);
+    private void fillEmptyText(StatusText text) {
+        text.clear();
+
+        switch (state) {
+            case LOADING -> {
+                String environment = getSettings().environment;
+                text.appendLine("Loading routes…");
+                text.appendLine("Environment: " + (environment == null ? "Default" : environment));
+                appendLink(text, "Cancel", this::cancelLoading);
+            }
+
+            case LOAD_ERROR -> {
+                text.appendLine(AllIcons.General.Error, "Failed to load routes",
+                        StatusText.DEFAULT_ATTRIBUTES, null);
+                appendLink(text, "Show details", this::showErrorDetails);
+                appendLink(text, "Configure…", this::openSettings);
+            }
+
+            case TASK_NOT_FOUND -> {
+                text.appendLine(AllIcons.General.Error, getTaskNotFoundMessage(),
+                        StatusText.DEFAULT_ATTRIBUTES, null);
+                appendLink(text, "Configure…", this::openSettings);
+            }
+
+            case NOT_LOADED -> {
+                text.appendLine("Routes are not loaded");
+                appendLink(text, "Load routes", this::loadRoutes);
+            }
+
+            case NO_ROUTES -> text.appendLine("No routes in this application");
+
+            case LOADED, REFRESHING, REFRESH_ERROR, REFRESH_TASK_NOT_FOUND -> {
+                if (filter.isActive()) {
+                    text.appendLine(filter.getFilterText().isBlank() ?
+                            "No routes match the selected methods" :
+                            "No routes match “" + filter.getFilterText().trim() + "”");
+                    appendLink(text, "Clear filter", this::clearFilter);
+
+                    if (tableModel.getHiddenMatchesCount() > 0)
+                        appendLink(text, "Show engine routes",
+                                () -> RoutesView.getInstance(project).setMountedRoutesVisible(true));
+                } else
+                    text.appendLine("No routes in this application");
+            }
         }
+    }
+
+
+    private String getTaskNotFoundMessage() {
+        return "Rake task '" + getSettings().routesTaskName + "' is not found";
+    }
+
+
+    private static void appendLink(StatusText text, String title, Runnable action) {
+        text.appendLine(title, SimpleTextAttributes.LINK_PLAIN_ATTRIBUTES, e -> action.run());
+    }
+
+
+    @NotNull
+    private RoutesManager.State getSettings() {
+        RoutesManager manager = getRoutesManager();
+        return manager == null ? new RoutesManager.State() : manager.getState();
+    }
+
+
+    private void loadRoutes() {
+        RoutesManager manager = getRoutesManager();
+        if (manager != null)
+            manager.updateRouteList();
+    }
+
+
+    private void cancelLoading() {
+        RoutesManager manager = getRoutesManager();
+        if (manager != null)
+            manager.cancelRoutesUpdate();
+    }
+
+
+    private void showErrorDetails() {
+        RoutesManager manager = getRoutesManager();
+        if (manager != null)
+            RailwaysUtils.showErrorInfo(manager);
+    }
+
+
+    private void openSettings() {
+        RailwaysUtils.invokeAction("railways.settingsAction", project);
+    }
+
+
+    private void clearFilter() {
+        filterField.setText("");
+        filter.clear();
     }
 }

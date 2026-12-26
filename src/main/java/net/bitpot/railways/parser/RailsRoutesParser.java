@@ -44,6 +44,7 @@ public class RailsRoutesParser extends AbstractRoutesParser {
     private static final Pattern REQUIREMENTS_PATTERN = Pattern.compile("(\\{.+?}\\s*$)");
     private static final Pattern REDIRECT_PATTERN = Pattern.compile("redirect\\(\\d+(?:,\\s*(.+?))?\\).*");
 
+    private static final String NO_ROUTES_MESSAGE = "You don't have any routes defined";
     private static final String ANSI_ESCAPE_REGEX = "\u001B\\[[0-9;]*m";
     private static final String EXCEPTION_REGEX = "(?s)rake aborted!\\s*(.+?)Tasks:";
 
@@ -106,6 +107,10 @@ public class RailsRoutesParser extends AbstractRoutesParser {
      */
     public RouteList parse(@NotNull String stdOut, @Nullable String stdErr, int exitCode) {
         RouteList result = parse(stdOut, stdErr);
+
+        // Warnings are printed to stderr even if there is no error.
+        if (exitCode == 0 && stdOut.contains(NO_ROUTES_MESSAGE))
+            clearErrors();
 
         // Recent Rails versions print some errors to stdout.
         if (result.isEmpty() && exitCode != 0) {

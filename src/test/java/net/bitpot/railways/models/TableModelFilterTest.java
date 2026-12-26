@@ -25,7 +25,7 @@ public class TableModelFilterTest
         FileInputStream is = new FileInputStream(TestUtils.getTestDataPath("TableModelFilterTest.data.txt"));
         RouteList routes = parser.parse(is);
 
-        model = new RouteTableModel();
+        model = new RouteTableModel(new RoutesFilter());
         model.setRoutes(routes);
     }
 

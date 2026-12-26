@@ -16,7 +16,7 @@ public class RedirectRouteTest {
                 "redirect", "/test_redirect");
 
         assertEquals("redirect to /test_redirect", route.getQualifiedActionTitle());
-        assertEquals("/test_redirect", route.getActionTitle());
+        assertEquals("redirect to /test_redirect", route.getActionTitle());
         assertEquals("/test", route.getPath());
     }
 

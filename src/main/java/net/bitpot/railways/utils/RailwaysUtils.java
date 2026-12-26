@@ -19,9 +19,9 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.roots.ModuleRootManager;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.util.concurrency.AppExecutorUtil;
 import net.bitpot.railways.gui.ErrorInfoDlg;
-import net.bitpot.railways.gui.StringFormatter;
 import net.bitpot.railways.models.Route;
 import net.bitpot.railways.models.RouteList;
 import net.bitpot.railways.routesView.RoutesManager;
@@ -40,7 +40,6 @@ public class RailwaysUtils {
     @SuppressWarnings("unused")
     private final static Logger log = Logger.getInstance(RailwaysUtils.class.getName());
 
-    public final static StringFormatter STRIP_REQUEST_FORMAT = RailwaysUtils::stripRequestFormat;
 
     /**
      * Returns true if specified project has at least one Ruby on Rails module.
@@ -175,11 +174,7 @@ public class RailwaysUtils {
 
     @NotNull
     public static String stripRequestFormat(@NotNull String routePath) {
-        int endIndex = routePath.length() - FORMAT_STR.length();
-        if (routePath.indexOf(FORMAT_STR) == endIndex)
-            return routePath.substring(0, endIndex);
-
-        return routePath;
+        return StringUtil.trimEnd(routePath, FORMAT_STR);
     }
 
 }
