@@ -118,7 +118,7 @@ public class RailwaysPlatformTest extends BasePlatformTestCase {
 
 
     public void testSettingsFormIsCreated() {
-        assertNotNull(new RailwaysSettingsForm(getModule()).rootPanel());
+        assertNotNull(new RailwaysSettingsForm(getModule()).createComponent());
     }
 
 

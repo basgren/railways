@@ -28,6 +28,8 @@ New Routes panel:
 * Keep the list of routes and the selected route while routes are being refreshed, or if they cannot be
   refreshed
 * Show an error instead of an empty list if routes cannot be retrieved
+* Move settings from a separate dialog to "Settings | Languages & Frameworks | Railways". Every module has its
+  own settings. They can also be opened by the gear at the end of the toolbar
 * Add "Go to Action" to the context menu
 * Show the order of the selected route in its details
 * Don't show `(.:format)` in paths

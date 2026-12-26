@@ -126,7 +126,7 @@ Also check that:
 * colors are updated when the theme is changed;
 * **Ctrl+Shift+G** (**Cmd+Shift+G** on macOS) opens a popup with routes;
 * the context menu copies the name and the path of a route;
-* the gear at the end of the toolbar opens settings of the selected module;
+* the gear at the end of the toolbar opens **Settings → Languages & Frameworks → Railways**;
 * `/test-env-only` is shown only when the `test` environment is selected in the settings;
 * a wrong name of the routes task in the settings causes an error with a link to the settings, not an
   empty list;
@@ -170,6 +170,8 @@ Open `rails-8` in RubyMine, then select **File → Open…**, choose `test-apps/
 * `/books` and `/concern-action` open `BooksController` and `ConcernActions` of the selected module, both
   applications have classes with these names;
 * `/missing-comments` opens `CommentsController` of the first application, as there is no other one;
+* the gear opens settings of the module that is shown in the panel, the other module is in the list on the left.
+  Changed settings are applied only to the module they belong to;
 * the module disappears from the panel after it's removed from the project.
 
 ## Changing routes

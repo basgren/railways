@@ -50,7 +50,9 @@ The separate "Railways for IDEA" plugin is discontinued: this plugin works in bo
 7. Use the **View Options** menu to show or hide routes of mounted engines and any column except
    the path. Columns can also be chosen by a right click on the table header. **View Options** also
    sorts the list alphabetically and moves groups to the top of the tree
-8. Use **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac) to open the "Go to route action" popup from anywhere
+8. Use **Settings → Languages & Frameworks → Railways**, or the gear in the toolbar, to choose the rake task and
+   the environment and to turn on automatic update of routes
+9. Use **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac) to open the "Go to route action" popup from anywhere
 
 ## Development
 

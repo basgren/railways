@@ -46,6 +46,7 @@
             <li>Replace 'Hide Mounted Routes' button with 'Engine Routes' option in 'View Options'</li>
             <li>Keep the list of routes while they are being refreshed, show an error if routes cannot
                 be retrieved</li>
+            <li>Move settings to 'Settings | Languages &amp; Frameworks | Railways'</li>
             <li>New icons of the Routes panel and request methods</li>
             <li>Fix Routes panel not being shown when Rails is detected after the project is
                 opened, or when several projects are opened</li>
@@ -201,6 +202,9 @@
         <postStartupActivity implementation="net.bitpot.railways.RailwaysPostStartupActivity"/>
 
         <moduleService serviceImplementation="net.bitpot.railways.routesView.RoutesManager"/>
+
+        <projectConfigurable groupId="language" id="railways.settings" displayName="Railways" nonDefaultProject="true"
+                             provider="net.bitpot.railways.gui.RailwaysConfigurable$Provider"/>
     </extensions>
 
 
@@ -225,7 +229,7 @@
         <action id="railways.settingsAction"
                 class="net.bitpot.railways.actions.SettingsAction"
                 text="Route Settings…"
-                description="Open Railways settings dialog."
+                description="Open settings of the module which is shown in the panel"
                 icon="AllIcons.General.GearPlain">
         </action>
 
