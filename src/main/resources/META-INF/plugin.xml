@@ -1,9 +1,11 @@
 <idea-plugin>
+    <!-- The ID must never change: it links updates to the existing Marketplace plugin (7110). -->
+    <id>Railways</id>
     <name>Railways</name>
     <category>Navigation</category>
     <description><![CDATA[
-    Railways is a plugin for RubyMine that makes navigation between route
-    actions much quicker.<br/>
+    Railways is a plugin for RubyMine and IntelliJ IDEA (with the Ruby plugin installed)
+    that makes navigation between Ruby on Rails route actions much quicker.<br/>
 
     Features:
     <ul>
@@ -15,17 +17,16 @@
         <li>Provides quick routes filtering by route path, controller/action or route name</li>
     </ul>
 
-    If you want to use Railways in IntelliJ IDEA, please use 'Railways for IDEA'
-    plugin version.
+    This plugin replaces 'Railways for IDEA'. If you have that plugin installed, please
+    uninstall it: the two plugins cannot be enabled at the same time.
 
     <br/>
     Please feel free to report a bug or a suggestion on
     <a href="https://github.com/basgren/railways">GitHub plugin page</a> or
     via e-mail provided on the
-    <a href="http://plugins.jetbrains.com/plugin/7110">plugin page</a>.
+    <a href="https://plugins.jetbrains.com/plugin/7110">plugin page</a>.
     ]]></description>
 
-    <version>0.9.0</version>
     <vendor email="bas.gren@gmail.com">Basil Gren</vendor>
 
 
@@ -33,10 +34,12 @@
 
         <p><b>0.9.0</b><br/>
         <ul>
-            <li>Migrate to Gradle build system with intellij-platform-gradle-plugin 2.x</li>
-            <li>Add compatibility with RubyMine 2024.1 - 2025.3</li>
-            <li>Fix Ruby plugin API changes (RubyProjectAndLibrariesScope, getQualifiedName)</li>
-            <li>Replace deprecated ServiceManager API</li>
+            <li>Add support for IDE version 2026.3 and later</li>
+            <li>RubyMine and IntelliJ IDEA are now supported by this single plugin.
+                It replaces 'Railways for IDEA', which should be uninstalled</li>
+            <li>Fix Routes panel not being shown when Rails is detected after the project is
+                opened, or when several projects are opened</li>
+            <li>Fix missing toolbar icons</li>
         </ul></p>
 
         <p><b>0.8.17</b><br/>
@@ -142,16 +145,20 @@
 
         <p>
         Full list of changes can be found
-        <a href="https://github.com/basgren/railways/blob/master/CHANGES.md">here</a>.
+        <a href="https://github.com/basgren/railways/blob/develop/CHANGES.md">here</a>.
         </p>
     ]]>
     </change-notes>
 
 
-    <idea-version since-build="241" until-build="253.*" />
+    <!-- since-build is set by Gradle, see gradle.properties -->
 
-
+    <!-- Provided by the Ruby plugin, which is bundled with RubyMine and installable in IntelliJ IDEA. -->
     <depends>com.intellij.modules.ruby</depends>
+    <depends>org.jetbrains.plugins.ruby</depends>
+
+    <!-- The former separate release for IntelliJ IDEA registers the same classes and action IDs. -->
+    <incompatible-with>Railways for IDEA</incompatible-with>
 
 
     <extensions defaultExtensionNs="com.intellij">
