@@ -32,7 +32,9 @@
         <ul>
             <li>Routes can be shown as a tree</li>
             <li>The Routes panel is redesigned, with new icons of request methods</li>
-            <li>Filter by request method, ex. <code>POST /books</code>, and history of searches</li>
+            <li>Filter routes by request method: select methods in the menu of the search field or type them
+                before the path, ex. <code>POST /books</code></li>
+            <li>History of searches</li>
             <li>Settings are moved to <b>Settings | Languages &amp; Frameworks | Railways</b></li>
             <li>A single plugin for RubyMine and IntelliJ IDEA 2026.3 and later.
                 Uninstall "Railways for IDEA" if you have it</li>
