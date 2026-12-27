@@ -21,6 +21,13 @@ route to its action.
 * Update the list automatically when `routes.rb` is changed (switched on in the settings)
 * Work with mounted engines and several Rails applications in a project
 
+Press **Ctrl+Shift+G** in any file to find a route by a part of its path and open its action:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/go-to-route-dark.png">
+  <img src="docs/images/go-to-route-light.png" width="672" alt="Search for routes opened over the editor">
+</picture>
+
 ## Installation
 
 Open **Settings → Plugins → Marketplace** in the IDE, search for
