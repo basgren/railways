@@ -1,131 +1,66 @@
 # Railways
 
-Railways is a plugin for RubyMine and IntelliJ IDEA that provides a convenient way to navigate between route actions.
+[![Version](https://img.shields.io/jetbrains/plugin/v/7110-railways)](https://plugins.jetbrains.com/plugin/7110-railways)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/7110-railways)](https://plugins.jetbrains.com/plugin/7110-railways)
+[![License: MIT](https://img.shields.io/github/license/basgren/railways)](LICENSE)
+
+A plugin for RubyMine and IntelliJ IDEA that shows all routes of a Ruby on Rails application and takes you from a
+route to its action.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-and-tree-dark.png">
+  <img src="docs/images/list-and-tree-light.png" width="828" alt="Routes panel: the list of routes and the tree of the same routes">
+</picture>
 
 ## Features
 
-* Displays routes of Ruby On Rails application/engine in a separate "Routes" panel
-* Adds quick navigation to action implementation from routes panel or "Go to route action" popup available in code editor by pressing **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac)
-* Shows routes as a list in the order of declaration or as a tree grouped by parts of their paths
-* Provides quick routes filtering by route path, controller/action, route name or request method
+* View routes as a list in the order of `routes.rb` or as a tree
+* Jump to a controller action from the panel, or from anywhere with **Ctrl+Shift+G** (**Cmd+Shift+G** on macOS)
+* Search by path, action, route name and request method, for example `POST /books`
+* See at once which routes have no action
+* Update the list automatically when `routes.rb` is changed (switched on in the settings)
+* Work with mounted engines and several Rails applications in a project
 
-## Compatibility
+Press **Ctrl+Shift+G** in any file to find a route by a part of its path and open its action:
 
-* **RubyMine:** 2026.3 and later
-* **IntelliJ IDEA:** 2026.3 and later, with an Ultimate subscription and the
-  [Ruby plugin](https://plugins.jetbrains.com/plugin/1293-ruby) installed
-
-The separate "Railways for IDEA" plugin is discontinued: this plugin works in both IDEs. Uninstall
-"Railways for IDEA" before installing Railways, as they cannot be enabled at the same time.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/go-to-route-dark.png">
+  <img src="docs/images/go-to-route-light.png" width="672" alt="Search for routes opened over the editor">
+</picture>
 
 ## Installation
 
-### From JetBrains Marketplace
+Open **Settings → Plugins → Marketplace** in the IDE, search for
+[Railways](https://plugins.jetbrains.com/plugin/7110-railways) and click **Install**.
 
-1. Open RubyMine or IntelliJ IDEA
-2. Go to **Settings → Plugins → Marketplace**
-3. Search for [Railways](https://plugins.jetbrains.com/plugin/7110-railways)
-4. Click **Install**
+Requires RubyMine 2026.3 or later, or IntelliJ IDEA 2026.3 or later with an Ultimate subscription and the
+[Ruby plugin](https://plugins.jetbrains.com/plugin/1293-ruby). If you have the old "Railways for IDEA" plugin,
+uninstall it first.
 
-### Manual Installation
+Then open a Rails project and the **Routes** tool window. Settings of the plugin are in
+**Settings → Languages & Frameworks → Railways**.
 
-1. Download the latest release from [Releases](https://github.com/basgren/railways/releases)
-2. Open RubyMine or IntelliJ IDEA
-3. Go to **Settings → Plugins → ⚙️ → Install Plugin from Disk...**
-4. Select the downloaded `.zip` file
-5. Restart the IDE if asked
-
-## Usage
-
-1. Open a Ruby on Rails project
-2. Open the **Routes** tool window (usually on the right side panel)
-3. Click the refresh button to load routes from your application
-4. Use the **List** and **Tree** buttons to change the view. In the tree, the **#** column shows the order
-   of routes in `routes.rb`: Rails uses the first route that matches a request. The order of the selected
-   route is also shown in its details
-5. Use the search field to filter routes by path, controller/action, or route name. Start with a request
-   method, for example `POST /books`, or select methods in the menu of the field.
-   Click the magnifier to repeat one of the previous searches
-6. Double-click a route or press **Enter** to navigate to its controller action
-7. Use the **View Options** menu to show or hide routes of mounted engines and any column except
-   the path. Columns can also be chosen by a right click on the table header. **View Options** also
-   sorts the list alphabetically and moves groups to the top of the tree
-8. Use **Settings → Languages & Frameworks → Railways**, or the gear in the toolbar, to choose the rake task and
-   the environment and to turn on automatic update of routes
-9. Use **Ctrl + Shift + G** (or **Cmd + Shift + G** on Mac) to open the "Go to route action" popup from anywhere
+See [CHANGES.md](CHANGES.md) for what is new in every version.
 
 ## Development
 
-### Prerequisites
-
-* JDK 17+ to run Gradle. JDK 25, which is used to compile the plugin, is downloaded automatically
-* IntelliJ IDEA
-
-### Setup
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/basgren/railways.git
-   cd railways
-   ```
-
-2. Open the project in IntelliJ IDEA
-
-3. The project uses Gradle with the IntelliJ Platform Gradle Plugin 2.x. Dependencies will be downloaded automatically.
-
-### Building
+You need JDK 17 or later to run Gradle, everything else is downloaded automatically.
 
 ```bash
-./gradlew buildPlugin
+./gradlew runIde        # start RubyMine with the plugin
+./gradlew test          # run the tests
+./gradlew buildPlugin   # build a .zip file in build/distributions
+./gradlew verifyPlugin  # check compatibility with the IDEs
 ```
 
-The plugin will be built to `build/distributions/railways-*.zip`
-
-### Running/Debugging
-
-```bash
-./gradlew runIde
-```
-
-This will launch a sandboxed RubyMine instance with the plugin installed.
-
-### Testing
-
-```bash
-./gradlew test
-```
-
-To check the plugin by hand, use the Rails application from [test-apps](test-apps/README.md).
-
-### Verifying compatibility
-
-```bash
-./gradlew verifyPlugin
-```
-
-Runs JetBrains Plugin Verifier against RubyMine and IntelliJ IDEA. To use installed IDEs instead of
-downloading them, pass their paths: `-PverifierIdePaths="<path>;<path>"`.
-
-## Version History
-
-See [CHANGES.md](CHANGES.md).
-
-## Credits
-
-Created by [Basil Gren](https://github.com/basgren/railways).
-
-Migration to Gradle by [Srdjan Sin Jovanovic](https://github.com/mp3063).
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+There are [sample Rails applications](test-apps/README.md) for checking the plugin by hand.
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Found a bug or have an idea? [Open an issue](https://github.com/basgren/railways/issues). Pull requests are welcome
+too, please create them from the `develop` branch.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## License
+
+[MIT](LICENSE) © [Basil Gren](https://github.com/basgren). Thanks to
+[Srdjan Sin Jovanovic](https://github.com/mp3063) for the migration to Gradle.
