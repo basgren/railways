@@ -1,7 +1,7 @@
 Railways - Change Notes
 =======================
 
-### 1.0.0 (unreleased)
+### 1.0.0 (2026-12-29)
 
 Important:
 
